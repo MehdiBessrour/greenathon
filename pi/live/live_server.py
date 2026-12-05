@@ -47,6 +47,7 @@ ap.add_argument("--imgsz", type=int, default=640)
 ap.add_argument("--conf", type=float, default=0.25)
 ap.add_argument("--idle", type=float, default=20, help="secondes de repos au démarrage (puissance de base)")
 ap.add_argument("--out", default=os.path.join(KIT, "resultats"))
+ap.add_argument("--warmup", type=int, default=10, help="inférences de chauffe après chargement/changement de modèle (hors stats)")
 ap.add_argument("--run", default="baseline_s0", help="nom du run entraîné (pour relier la précision dans tuner.html)")
 args = ap.parse_args()
 
@@ -307,7 +308,8 @@ def summary():
     return {"nom": "live_%s" % STAMP, "run": args.run, "source": "live_server.py", "capteurs": "réels (Pi 5)" if REAL_PI else "SIMULÉS (PC)",
             "backend": model.backend, "modele": model.name, "format": "ncnn_fp16" if model.backend == "ncnn" else
             ("onnx_int8" if model.fmt == "INT8" else "onnx"), "precision_format": model.fmt, "imgsz": S,
-            "threads": args.threads, "inferences": len(e), "duree_s": round(dur, 1), "taille_modele_Mo": round(model.mb, 2),
+            "threads": args.threads, "inferences": len(e), "duree_s": round(dur, 1),
+            "chauffe": {"inferences": args.warmup, "duree_ms": st.get("warmup_ms")}, "taille_modele_Mo": round(model.mb, 2),
             "ram_rss_Mo": round(proc.memory_info().rss / 1e6, 1),
             "latence_reseau_ms": {"moyenne": round(statistics.mean(n), 1) if n else None, "p50": pct(n, .5), "p95": pct(n, .95)},
             "latence_bout_en_bout_ms": {"moyenne": round(statistics.mean(e), 1) if e else None, "p50": pct(e, .5), "p95": pct(e, .95)},
@@ -350,11 +352,22 @@ def sensors():
         time.sleep(0.5)
 
 
+def warm_up(m):
+    """Chauffe : quelques inférences complètes, exclues de toutes les statistiques (temps rapporté à part)."""
+    t = time.perf_counter()
+    for _ in range(args.warmup):
+        img, _ = src.next()
+        postprocess(*m.run_net(img)[:2])
+    return round((time.perf_counter() - t) * 1000, 1)
+
+
 def worker():
     time.sleep(args.idle)
+    w = warm_up(model)
     with lock:
+        st["warmup_ms"] = w
         st["phase"] = "inférence"
-        st["bench_t0"] = time.time()
+        reset_stats()
     while True:
         with lock:
             running = st["running"]
@@ -414,7 +427,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 d = {"capteurs_reels": REAL_PI, "running": st["running"], "phase": st["phase"],
                      "modele": model.name, "format": model.fmt, "backend": model.backend, "imgsz": S,
                      "threads": args.threads, "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
-                     "idle_w": st["idle_w"], "idle_s": args.idle, "last": st["last"], "now": s,
+                     "idle_w": st["idle_w"], "idle_s": args.idle,
+                     "warmup": {"inferences": args.warmup, "duree_ms": st.get("warmup_ms")}, "last": st["last"], "now": s,
                      "score_fps": score_fps(s.get("fps", 0)), "score_p95": score_p95(s.get("p95")),
                      "history": list(history)[-int(q.get("n", ["240"])[0]):],
                      "models": list_models(), "model_path": model.path,
@@ -443,8 +457,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(b'{"ok":false,"erreur":"modele inconnu"}', "application/json", 400)
             json.dump(summary(), open(sum_path, "w"), indent=2, ensure_ascii=False)   # on garde le résumé de l'ancien
             new = Model(p)
+            w = warm_up(new)                             # chauffe du nouveau modèle, hors statistiques
             with lock:
                 model = new
+                st["warmup_ms"] = w
                 reset_stats()
             self.send(b'{"ok":true}', "application/json")
         else:

@@ -211,8 +211,10 @@ th.start()
 print("Repos %.0f s (mesure de la puissance au repos)..." % args.idle, flush=True)
 time.sleep(args.idle)
 phase[0] = "chauffe"
-for i in range(args.warmup):
+t_warm = time.perf_counter()
+for i in range(args.warmup):                     # chauffe : exclue de toutes les statistiques
     infer(files[i % len(files)])
+warmup_ms = round((time.perf_counter() - t_warm) * 1000, 1)
 phase[0] = "bench"
 rows = []
 preds = {}
@@ -314,6 +316,7 @@ bench_samples = [s for s in samples if s[4] == "bench"]
 summary = {
     "nom": name, "pipeline": bool(args.pipeline), "fastmask": bool(args.fastmask), "backend": BACKEND, "modele": os.path.basename(os.path.normpath(args.model)), "threads": args.threads, "fp16": bool(args.fp16), "images": len(set(files)),
     "inferences": len(rows), "duree_s": round(t_bench, 1),
+    "chauffe": {"inferences": args.warmup, "duree_ms": warmup_ms},
     "taille_modele_Mo": round(model_mb, 2), "ram_rss_Mo": round(rss_mb, 1),
     "latence_reseau_ms": {"moyenne": round(statistics.mean(net_ms), 1), "p50": round(pct(net_ms, .5), 1),
                           "p95": round(pct(net_ms, .95), 1)},

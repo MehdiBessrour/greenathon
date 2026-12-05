@@ -1,0 +1,49 @@
+{
+  "nom": "jury_221624",
+  "pipeline": false,
+  "fastmask": true,
+  "backend": "ncnn",
+  "modele": "model_ncnn_yolo26",
+  "threads": 4,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 46.0,
+  "chauffe": {
+    "inferences": 20,
+    "duree_ms": 3068.0
+  },
+  "taille_modele_Mo": 5.56,
+  "ram_rss_Mo": 149.2,
+  "latence_reseau_ms": {
+    "moyenne": 141.8,
+    "p50": 140.3,
+    "p95": 148.0
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 153.2,
+    "p50": 151.5,
+    "p95": 160.8
+  },
+  "fps_bout_en_bout": 6.53,
+  "puissance_W": {
+    "repos": 2.43,
+    "bench": 5.78,
+    "nette": 3.34,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 0.512,
+  "fps_par_watt_net": 1.95,
+  "fps_par_watt_total": 1.13,
+  "temperature_max_c": 75.2,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 6.4,
+    "10": 6.6,
+    "20": 6.5,
+    "30": 6.5,
+    "40": 6.71
+  }
+}

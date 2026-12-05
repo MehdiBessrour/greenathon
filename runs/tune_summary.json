@@ -29,25 +29,43 @@
       "val_mask_mAP50_95": 0.43879,
       "ok": true,
       "minutes": 9.0
+    },
+    {
+      "trial": 1,
+      "name": "tune_t01",
+      "reference": false,
+      "params": {
+        "lr0": 0.0007274917088027808,
+        "weight_decay": 0.0008927180304353628,
+        "mosaic": 0.8659969709057025,
+        "copy_paste": 0.2993292420985183,
+        "scale": 0.27800932022121827,
+        "fliplr": 0.07799726016810132,
+        "flipud": 0.02904180608409973,
+        "cls": 1.3394113749299221
+      },
+      "val_mask_mAP50_95": 0.47297,
+      "ok": true,
+      "minutes": 9.1
     }
   ],
   "best": {
-    "trial": 0,
-    "name": "tune_t00",
-    "reference": true,
+    "trial": 1,
+    "name": "tune_t01",
+    "reference": false,
     "params": {
-      "lr0": 0.01,
-      "weight_decay": 0.0005,
-      "mosaic": 1.0,
-      "copy_paste": 0.0,
-      "scale": 0.5,
-      "fliplr": 0.5,
-      "flipud": 0.0,
-      "cls": 0.5
+      "lr0": 0.0007274917088027808,
+      "weight_decay": 0.0008927180304353628,
+      "mosaic": 0.8659969709057025,
+      "copy_paste": 0.2993292420985183,
+      "scale": 0.27800932022121827,
+      "fliplr": 0.07799726016810132,
+      "flipud": 0.02904180608409973,
+      "cls": 1.3394113749299221
     },
-    "val_mask_mAP50_95": 0.43879,
+    "val_mask_mAP50_95": 0.47297,
     "ok": true,
-    "minutes": 9.0
+    "minutes": 9.1
   },
   "reference": {
     "trial": 0,

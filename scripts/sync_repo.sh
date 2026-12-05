@@ -13,10 +13,10 @@ python3 $W/scripts/12_build_dashboard.py > /dev/null 2>&1 || true
 mkdir -p dashboard scripts configs reports runs pi
 rsync -a --delete $W/dashboard/ dashboard/
 rsync -a --delete --exclude "__pycache__" $W/scripts/ scripts/
-rsync -a --delete $W/configs/ configs/
+rsync -a --delete --exclude "tune/" $W/configs/ configs/
 rsync -a --delete --exclude "*.pkl" $W/reports/ reports/
 # record.json + args.yaml + résultats d'éval de chaque run (pas les gros fichiers)
-rsync -a --delete --prune-empty-dirs --include "*/" --include "record.json" --include "args.yaml" \
+rsync -a --delete --prune-empty-dirs --exclude "smoke/" --exclude "tune_t*/" --include "*/" --include "record.json" --include "args.yaml" \
   --include "results.csv" --include "eval_*.csv" --include "chameleons_predictions.json" --exclude "*" $W/runs/ runs/
 cp $W/runs/queue.log runs/ 2>/dev/null || true
 cp $W/runs/tune_summary.json runs/ 2>/dev/null || true

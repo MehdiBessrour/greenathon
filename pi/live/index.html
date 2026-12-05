@@ -132,7 +132,8 @@ async function tick() {
   $("#fake").style.display = d.capteurs_reels ? "none" : "block";
   running = d.running; $("#toggle").textContent = running ? "Pause" : "Reprendre";
   const phase = d.phase === "repos" ? `mesure de la puissance au repos (${d.idle_s} s)…` : (running ? "inférence en continu" : "en pause");
-  $("#info").textContent = `${d.carte} · modèle ${d.modele} (${d.backend.toUpperCase()} ${d.format}, ${f(d.taille_modele_Mo, 2)} Mo) · entrée ${d.imgsz}×${d.imgsz} · ${d.threads} threads · ${phase} · ${d.inferences} images · repos ${f(d.idle_w, 2, " W")}`;
+  $("#info").textContent = `${d.carte} · modèle ${d.modele} (${d.backend.toUpperCase()} ${d.format}, ${f(d.taille_modele_Mo, 2)} Mo) · entrée ${d.imgsz}×${d.imgsz} · ${d.threads} threads · ${phase} · ${d.inferences} images · repos ${f(d.idle_w, 2, " W")}` +
+    (d.warmup && d.warmup.duree_ms ? ` · chauffe ${d.warmup.inferences} images (${f(d.warmup.duree_ms / 1000, 1, " s")}, hors stats)` : "");
   $("#t_fps").textContent = f(s.fps, 2); score($("#sc_fps"), d.phase === "inférence" ? d.score_fps : null, 6);
   $("#t_p95").textContent = f(s.p95, 0, " ms"); $("#t_p95c").textContent = "cumul : " + f(s.p95_cumul, 0, " ms"); score($("#sc_p95"), d.score_p95, 4);
   $("#t_p50").textContent = f(s.p50, 0, " ms"); $("#t_p50c").textContent = "cumul : " + f(s.p50_cumul, 0, " ms");

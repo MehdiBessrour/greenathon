@@ -1,0 +1,25 @@
+=== Mesure officielle — Raspberry Pi 5 Model B Rev 1.0 — modèle model_ncnn_yolo26 ===
+Bridage (throttled) : 0x0  (OK)
+Température : 73.0'C | fréquence CPU : 2400 MHz
+Ventilateur : 6391 tr/min
+Arrêt de la démo en direct (pid 20536) pendant la mesure
+
+----------------------------------------------------------------
+Modèle                    : model_ncnn_yolo26 (NCNN, 5.56 Mo)
+Entrée / threads          : 640 x 640 / 4 threads
+Images mesurées           : 300 (chauffe 20 images, 3.1 s, hors stats)
+FPS (bout en bout)        : 6.53   -> 4 / 6 pts
+Latence p50               : 151.5 ms
+Latence p95               : 160.8 ms   -> 2 / 4 pts
+Réseau seul p50           : 140.3 ms
+Puissance nette           : 3.34 W (repos 2.43 W, pendant 5.78 W ; PMIC)
+Énergie par image         : 0.512 J
+FPS / W (net)             : 1.95
+Température max           : 75.2 °C
+Bridage pendant la mesure : 0x0
+RAM du processus          : 149 Mo
+----------------------------------------------------------------
+Score embarqué (FPS + latence) : 6 / 10
+Détails : resultats/jury_221624/summary.json
+
+Relancer la démo en direct :  setsid nohup /home/host/grn/venv/bin/python live/live_server.py --model model_ncnn_yolo26 --threads 4 > resultats/live_server.log 2>&1 &
