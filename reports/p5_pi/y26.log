@@ -1,0 +1,93 @@
+Repos 15 s (mesure de la puissance au repos)...
+{
+  "nom": "y26_seq_fast_t4",
+  "pipeline": false,
+  "fastmask": true,
+  "backend": "ncnn",
+  "modele": "model_ncnn_yolo26",
+  "threads": 4,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 46.2,
+  "taille_modele_Mo": 5.56,
+  "ram_rss_Mo": 149.2,
+  "latence_reseau_ms": {
+    "moyenne": 142.8,
+    "p50": 140.8,
+    "p95": 152.4
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 154.1,
+    "p50": 152.3,
+    "p95": 162.9
+  },
+  "fps_bout_en_bout": 6.49,
+  "puissance_W": {
+    "repos": 2.27,
+    "bench": 5.67,
+    "nette": 3.4,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 0.524,
+  "fps_par_watt_net": 1.91,
+  "fps_par_watt_total": 1.14,
+  "temperature_max_c": 75.2,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 6.4,
+    "10": 6.5,
+    "20": 6.5,
+    "30": 6.5,
+    "40": 6.58
+  }
+}
+Repos 15 s (mesure de la puissance au repos)...
+{
+  "nom": "b11_seq_fast_t4_rep",
+  "pipeline": false,
+  "fastmask": true,
+  "backend": "ncnn",
+  "modele": "model_ncnn",
+  "threads": 4,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 47.8,
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 140.1,
+  "latence_reseau_ms": {
+    "moyenne": 148.1,
+    "p50": 146.7,
+    "p95": 157.1
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 159.2,
+    "p50": 157.8,
+    "p95": 167.6
+  },
+  "fps_bout_en_bout": 6.28,
+  "puissance_W": {
+    "repos": 2.56,
+    "bench": 5.85,
+    "nette": 3.29,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 0.524,
+  "fps_par_watt_net": 1.91,
+  "fps_par_watt_total": 1.07,
+  "temperature_max_c": 75.2,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 6.2,
+    "10": 6.3,
+    "20": 6.2,
+    "30": 6.3,
+    "40": 6.43
+  }
+}
+Y26_DONE

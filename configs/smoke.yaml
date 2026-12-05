@@ -1,0 +1,12 @@
+# Test rapide : 1 epoch pour mesurer le temps et la mémoire GPU
+name: smoke
+model: yolo11n-seg.pt
+data: work/data/balanced/data.yaml
+epochs: 1
+imgsz: 640
+batch: 8
+batch_fallback: [4, 2]
+seed: 42
+device: 0
+workers: 4
+plots: false

@@ -1,0 +1,47 @@
+{
+  "nom": "v_pipe_fast_t3_q1",
+  "pipeline": true,
+  "fastmask": true,
+  "backend": "ncnn",
+  "modele": "model_ncnn",
+  "threads": 3,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 47.2,
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 174.7,
+  "latence_reseau_ms": {
+    "moyenne": 157.4,
+    "p50": 156.4,
+    "p95": 161.1
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 480.3,
+    "p50": 478.1,
+    "p95": 503.7
+  },
+  "fps_bout_en_bout": 6.35,
+  "puissance_W": {
+    "repos": 2.48,
+    "bench": 5.75,
+    "nette": 3.27,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 0.515,
+  "fps_par_watt_net": 1.94,
+  "fps_par_watt_total": 1.1,
+  "temperature_max_c": 75.2,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 6.3,
+    "10": 6.3,
+    "20": 6.4,
+    "30": 6.4,
+    "40": 6.35
+  },
+  "run": "baseline_s0",
+  "format": "ncnn_fp16"
+}

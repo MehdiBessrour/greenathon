@@ -1,0 +1,6 @@
+modele,taille_Mo,mask_mAP50_95,mask_mAP50,box_mAP50_95,ms_par_image_cpu_pc,images_eval,perte_vs_fp32_points
+pytorch_fp32,6.05,0.4805,0.6906,0.5381,44.4,test complet,0.0
+onnx_fp32,11.69,0.4833,0.6814,0.5327,71.8,test complet,-0.28
+ncnn_fp32,11.53,0.4833,0.6814,0.5327,54.6,test complet,-0.28
+ncnn_fp16,5.85,0.4829,0.6808,0.5323,54.5,test complet,-0.24
+onnx_int8,3.56,0.4785,0.6775,0.5268,100.2,test complet,0.2

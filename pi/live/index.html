@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi 5 en direct</title>
+<style>
+:root { color-scheme: light; --bg:#f4f4f2; --card:#fcfcfb; --bd:#dddcd7; --tx:#0b0b0b; --tx2:#52514e; --mut:#7a7974;
+  --grid:#e7e6e2; --c1:#2a78d6; --c2:#eb6834; --ok-bg:#e3f4e5; --ok:#11632a; --mid-bg:#fdf0d8; --mid:#7a4b00; --bad-bg:#fbe4e4; --bad:#a12424; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg:#121211; --card:#1a1a19; --bd:#34332f;
+  --tx:#f0efec; --tx2:#c3c2b7; --mut:#8f8e86; --grid:#2a2a27; --c1:#3987e5; --c2:#d95926;
+  --ok-bg:#173a22; --ok:#9fe0b0; --mid-bg:#3d2e0f; --mid:#f3cf86; --bad-bg:#3d1717; --bad:#f3a3a3; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg:#121211; --card:#1a1a19; --bd:#34332f; --tx:#f0efec; --tx2:#c3c2b7;
+  --mut:#8f8e86; --grid:#2a2a27; --c1:#3987e5; --c2:#d95926; --ok-bg:#173a22; --ok:#9fe0b0; --mid-bg:#3d2e0f; --mid:#f3cf86; --bad-bg:#3d1717; --bad:#f3a3a3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 14px 16px 6px; max-width: 1280px; margin: auto; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+h1 { font-size: 19px; margin: 0; flex: 1 1 auto; }
+.ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, select { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); cursor: pointer; }
+button.main { background: var(--c1); border-color: var(--c1); color: #fff; }
+main { max-width: 1280px; margin: auto; padding: 0 16px 24px; }
+.warn { background: var(--mid-bg); color: var(--mid); border-radius: 8px; padding: 8px 12px; margin: 8px 0; display: none; font-weight: 600; }
+.info { color: var(--tx2); font-size: 13px; margin: 4px 0 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.tile { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 10px 12px; }
+.tile .k { color: var(--tx2); font-size: 12px; }
+.tile .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .s { color: var(--mut); font-size: 12px; }
+.score { font-size: 12px; font-weight: 600; border-radius: 99px; padding: 1px 8px; display: inline-block; margin-top: 4px; }
+.score.ok { background: var(--ok-bg); color: var(--ok); } .score.mid { background: var(--mid-bg); color: var(--mid); } .score.bad { background: var(--bad-bg); color: var(--bad); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 980px) { .grid { grid-template-columns: minmax(0, 520px) minmax(0, 1fr); } }
+.card { background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 12px; }
+.card h2 { font-size: 14px; margin: 0 0 6px; }
+#frame { width: 100%; aspect-ratio: 1; object-fit: contain; background: #000; border-radius: 6px; display: block; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+canvas { width: 100%; height: 150px; display: block; }
+.lg { font-size: 12px; color: var(--tx2); display: flex; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+.lg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.det { font-size: 13px; color: var(--tx2); margin-top: 6px; }
+footer { text-align: center; color: var(--mut); font-size: 12px; padding: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Raspberry Pi 5 — segmentation des déchets en direct</h1>
+  <div class="ctl">
+    <button id="toggle" class="main" type="button">Pause</button>
+    <select id="models" aria-label="Modèle"></select>
+    <button id="theme" type="button">Clair / sombre</button>
+    <a id="sum" href="summary.json" download="summary.json"><button type="button">Résumé JSON</button></a>
+  </div>
+</header>
+<main>
+  <div class="warn" id="fake">CAPTEURS SIMULÉS : ce n'est pas une Raspberry Pi (test sur PC). Puissance, température et bridage sont FAUX.</div>
+  <p class="info" id="info">Connexion…</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">FPS (5 dernières s)</div><div class="v" id="t_fps">–</div><div id="sc_fps"></div></div>
+    <div class="tile"><div class="k">Latence p95 bout en bout</div><div class="v" id="t_p95">–</div><div class="s" id="t_p95c"></div><div id="sc_p95"></div></div>
+    <div class="tile"><div class="k">Latence p50 bout en bout</div><div class="v" id="t_p50">–</div><div class="s" id="t_p50c"></div></div>
+    <div class="tile"><div class="k">Réseau seul p50</div><div class="v" id="t_net">–</div><div class="s">sans lecture ni NMS ni masques</div></div>
+    <div class="tile"><div class="k">Puissance nette</div><div class="v" id="t_w">–</div><div class="s" id="t_wt"></div></div>
+    <div class="tile"><div class="k">Énergie par image</div><div class="v" id="t_j">–</div><div class="s">puissance nette / FPS</div></div>
+    <div class="tile"><div class="k">Température SoC</div><div class="v" id="t_temp">–</div><div class="s" id="t_mhz"></div></div>
+    <div class="tile"><div class="k">Bridage (throttled)</div><div class="v" id="t_thr" style="font-size:18px">–</div><div class="s" id="t_thrt"></div></div>
+    <div class="tile"><div class="k">CPU</div><div class="v" id="t_cpu">–</div><div class="s">charge totale</div></div>
+    <div class="tile"><div class="k">RAM du processus</div><div class="v" id="t_rss">–</div><div class="s" id="t_ram"></div></div>
+    <div class="tile"><div class="k">Détections / image</div><div class="v" id="t_det">–</div><div class="s">moyenne glissante</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Dernière image (masques + classes)</h2>
+      <img id="frame" alt="Dernière image traitée avec les masques">
+      <div class="det" id="det"></div>
+    </div>
+    <div class="charts">
+      <div class="card"><h2>FPS</h2><canvas id="c_fps"></canvas></div>
+      <div class="card"><h2>Latence bout en bout (ms, fenêtre glissante)</h2>
+        <div class="lg"><span><i style="background:var(--c1)"></i>p50</span><span><i style="background:var(--c2)"></i>p95</span><span><i style="background:var(--mut)"></i>seuils 150 / 500 ms</span></div>
+        <canvas id="c_lat"></canvas></div>
+      <div class="card"><h2>Puissance (W)</h2>
+        <div class="lg"><span><i style="background:var(--c1)"></i>totale (PMIC)</span><span><i style="background:var(--c2)"></i>nette (moins le repos)</span></div>
+        <canvas id="c_w"></canvas></div>
+      <div class="card"><h2>Température SoC (°C)</h2><canvas id="c_t"></canvas></div>
+    </div>
+  </div>
+</main>
+<footer>Données : /metrics.json (JSON), /summary.json (importable dans tuner.html), journal CSV dans resultats/. Sans connexion internet.</footer>
+<script>
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f = (v, d = 1, u = "") => v === null || v === undefined ? "–" : Number(v).toFixed(d) + u;
+let running = true;
+
+function score(el, pts, max) {
+  if (pts === null || pts === undefined) { el.innerHTML = ""; return; }
+  const cls = pts >= max ? "ok" : pts >= max / 2 ? "mid" : "bad";
+  el.innerHTML = `<span class="score ${cls}">${pts} / ${max} pts (barème)</span>`;
+}
+
+function chart(id, series, lines = [], yMin = null) {
+  const c = $(id), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const all = series.flatMap(s => s.v.filter(v => v !== null && v !== undefined)).concat(lines.map(l => l.y));
+  if (!all.length) { g.fillStyle = css("--mut"); g.font = "12px system-ui"; g.fillText("en attente de données…", 8, 20); return; }
+  let lo = yMin !== null ? yMin : Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.1; hi += pad; if (yMin === null) lo -= pad;
+  const L = 40, R = 6, T = 6, B = 14;
+  const n = Math.max(...series.map(s => s.v.length));
+  const X = i => L + (n <= 1 ? 0 : i / (n - 1)) * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  g.strokeStyle = css("--grid"); g.fillStyle = css("--mut"); g.font = "11px system-ui"; g.lineWidth = 1;
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v);
+    g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(v.toFixed(v < 10 ? 1 : 0), 2, y + 4); }
+  g.fillText("≈ 2 min", W - R - 42, H - 2);
+  lines.forEach(l => { if (l.y < lo || l.y > hi) return; g.setLineDash([4, 3]); g.strokeStyle = css("--mut");
+    g.beginPath(); g.moveTo(L, Y(l.y)); g.lineTo(W - R, Y(l.y)); g.stroke(); g.setLineDash([]); });
+  series.forEach(s => { g.strokeStyle = css(s.c); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); let on = false;
+    s.v.forEach((v, i) => { if (v === null || v === undefined) { on = false; return; } on ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); on = true; });
+    g.stroke(); });
+}
+
+async function tick() {
+  let d;
+  try { d = await (await fetch("metrics.json?n=240", { cache: "no-store" })).json(); }
+  catch (e) { $("#info").textContent = "Connexion perdue avec la Pi… nouvel essai."; return; }
+  const s = d.now || {}, h = d.history || [];
+  $("#fake").style.display = d.capteurs_reels ? "none" : "block";
+  running = d.running; $("#toggle").textContent = running ? "Pause" : "Reprendre";
+  const phase = d.phase === "repos" ? `mesure de la puissance au repos (${d.idle_s} s)…` : (running ? "inférence en continu" : "en pause");
+  $("#info").textContent = `${d.carte} · modèle ${d.modele} (${d.backend.toUpperCase()} ${d.format}, ${f(d.taille_modele_Mo, 2)} Mo) · entrée ${d.imgsz}×${d.imgsz} · ${d.threads} threads · ${phase} · ${d.inferences} images · repos ${f(d.idle_w, 2, " W")}`;
+  $("#t_fps").textContent = f(s.fps, 2); score($("#sc_fps"), d.phase === "inférence" ? d.score_fps : null, 6);
+  $("#t_p95").textContent = f(s.p95, 0, " ms"); $("#t_p95c").textContent = "cumul : " + f(s.p95_cumul, 0, " ms"); score($("#sc_p95"), d.score_p95, 4);
+  $("#t_p50").textContent = f(s.p50, 0, " ms"); $("#t_p50c").textContent = "cumul : " + f(s.p50_cumul, 0, " ms");
+  $("#t_net").textContent = f(s.net_p50, 0, " ms");
+  $("#t_w").textContent = f(s.w_net, 2, " W"); $("#t_wt").textContent = "totale " + f(s.w, 2, " W") + (d.capteurs_reels ? "" : " (SIMULÉ)");
+  $("#t_j").textContent = f(s.j_img, 3, " J");
+  $("#t_temp").textContent = f(s.temp, 1, " °C"); $("#t_mhz").textContent = "CPU " + f(s.mhz, 0, " MHz");
+  $("#t_thr").textContent = s.throttled || "–";
+  $("#t_thrt").textContent = (s.throttled_txt && s.throttled_txt.length) ? s.throttled_txt.join(", ") : (s.throttled === "0x0" ? "aucun" : "");
+  $("#t_cpu").textContent = f(s.cpu, 0, " %");
+  $("#t_rss").textContent = f(s.rss, 0, " Mo"); $("#t_ram").textContent = "carte : " + f(d.ram_totale_Mo / 1000, 1, " Go");
+  $("#t_det").textContent = f(s.dets, 1);
+  const L = d.last || {};
+  $("#det").textContent = L.image ? `Vol simulé ${L.position_vol} · ${L.image} · ${L.n} objet(s) : ` +
+    (Object.entries(L.classes || {}).map(([k, v]) => `${k} ×${v}`).join(", ") || "aucun") : "";
+  chart("#c_fps", [{ v: h.map(x => x.fps), c: "--c1" }], [{ y: 10 }, { y: 5 }], 0);
+  chart("#c_lat", [{ v: h.map(x => x.p50), c: "--c1" }, { v: h.map(x => x.p95), c: "--c2" }], [{ y: 150 }, { y: 500 }], 0);
+  chart("#c_w", [{ v: h.map(x => x.w), c: "--c1" }, { v: h.map(x => x.w_net), c: "--c2" }]);
+  chart("#c_t", [{ v: h.map(x => x.temp), c: "--c1" }], [{ y: 80 }]);
+  const sel = $("#models");
+  if (sel.options.length !== d.models.length) sel.innerHTML = d.models.map(p => `<option value="${p}">${p.split("/").pop()}</option>`).join("");
+  if (document.activeElement !== sel) sel.value = d.model_path;
+}
+function frame() { const i = new Image(); i.onload = () => { $("#frame").src = i.src; }; i.src = "frame.jpg?t=" + Date.now(); }
+$("#toggle").onclick = () => fetch(running ? "api/stop" : "api/start").then(tick);
+$("#models").onchange = e => { $("#info").textContent = "Chargement du modèle…";
+  fetch("api/model?path=" + encodeURIComponent(e.target.value)).then(tick); };
+$("#theme").onclick = () => { const r = document.documentElement;
+  const cur = r.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  r.dataset.theme = cur === "dark" ? "light" : "dark"; tick(); };
+setInterval(tick, 1000); setInterval(frame, 700); tick(); frame();
+</script>
+</body>
+</html>

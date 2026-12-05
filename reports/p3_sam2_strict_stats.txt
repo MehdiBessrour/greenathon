@@ -1,0 +1,10 @@
+=== SAM 2 strict : masque SAM gardé seulement si IoU >= 0.85 ===
+Objets du train : 7113 | remplacés par SAM : 4413 (62.0 %) | masques humains gardés : 2700
+Par classe (remplacés / total) :
+   Cardboar   407 /  537  (75.8 %)
+   Fabrics    568 /  945  (60.1 %)
+   Glass      477 /  595  (80.2 %)
+   Metal      411 /  525  (78.3 %)
+   Other      314 /  695  (45.2 %)
+   Plastic   2016 / 3280  (61.5 %)
+   Wood       220 /  536  (41.0 %)

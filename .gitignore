@@ -1,0 +1,13 @@
+# Jamais dans le dépôt : données du dataset, environnements Python, secrets, caches
+data/
+images_test/
+resultats/
+*.pkl
+.venv*/
+venv/
+__pycache__/
+*.pyc
+*.key
+id_ed25519*
+id_rsa*
+*.cache

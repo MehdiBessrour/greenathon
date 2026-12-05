@@ -1,0 +1,30 @@
+=== AUDIT base1 ===
+Images par split officiel : train=2946, valid=551, test=179
+Total images : 3676   |  images sans objet (fond) : 32
+Problèmes paires/labels : 0
+
+classe      instances     images  aire_med_px  aire_p10_px  aire_p90_px
+Cardboar          559        510         7827         2435        19814   (petits 12 / moyens 326 / grands 221)
+Fabrics           991        464         8557         2864        29587   (petits 8 / moyens 529 / grands 454)
+Glass             757        637        10540         2441        24916   (petits 24 / moyens 309 / grands 424)
+Metal             528        503        10329         2330        18410   (petits 12 / moyens 222 / grands 294)
+Other             787        422         3708         1071        13760   (petits 66 / moyens 575 / grands 146)
+Plastic          3898       2320         6416         1557        22970   (petits 122 / moyens 2339 / grands 1437)
+Wood              402        350         5363         1476        27660   (petits 14 / moyens 251 / grands 137)
+Total instances : 7922
+
+Couverture des motifs de noms : autre=267, frame_patch=2537, dji_tile=872
+Nombre de groupes sources : 411 (fenêtre vidéo = 100 frames)
+   frame_patch  : 80 groupes
+   dji_tile     : 64 groupes
+   autre        : 267 groupes
+Plus gros groupes : video_w0044(188), video_w0001(164), video_w0000(147), video_w0067(98), video_w0041(91)
+Noms de base en double (même tuile exportée 2 fois) : 26
+
+=== FUITE dans les splits officiels ===
+valid  : 501 / 551 images (90.9%) partagent un groupe source (fenêtre vidéo) avec train
+test   : 171 / 179 images (95.5%) partagent un groupe source (fenêtre vidéo) avec train
+valid  : 483 / 551 images (87.7%) partagent un même frame / même photo avec train
+test   : 161 / 179 images (89.9%) partagent un même frame / même photo avec train
+valid  : 5 images ont exactement la même tuile d'origine dans train
+test   : 5 images ont exactement la même tuile d'origine dans train

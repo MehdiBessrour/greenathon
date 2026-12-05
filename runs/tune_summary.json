@@ -1,0 +1,70 @@
+{
+  "variant": "baseline",
+  "epochs": 10,
+  "defaults": {
+    "lr0": 0.01,
+    "weight_decay": 0.0005,
+    "mosaic": 1.0,
+    "copy_paste": 0.0,
+    "scale": 0.5,
+    "fliplr": 0.5,
+    "flipud": 0.0,
+    "cls": 0.5
+  },
+  "trials": [
+    {
+      "trial": 0,
+      "name": "tune_t00",
+      "reference": true,
+      "params": {
+        "lr0": 0.01,
+        "weight_decay": 0.0005,
+        "mosaic": 1.0,
+        "copy_paste": 0.0,
+        "scale": 0.5,
+        "fliplr": 0.5,
+        "flipud": 0.0,
+        "cls": 0.5
+      },
+      "val_mask_mAP50_95": 0.43879,
+      "ok": true,
+      "minutes": 9.0
+    }
+  ],
+  "best": {
+    "trial": 0,
+    "name": "tune_t00",
+    "reference": true,
+    "params": {
+      "lr0": 0.01,
+      "weight_decay": 0.0005,
+      "mosaic": 1.0,
+      "copy_paste": 0.0,
+      "scale": 0.5,
+      "fliplr": 0.5,
+      "flipud": 0.0,
+      "cls": 0.5
+    },
+    "val_mask_mAP50_95": 0.43879,
+    "ok": true,
+    "minutes": 9.0
+  },
+  "reference": {
+    "trial": 0,
+    "name": "tune_t00",
+    "reference": true,
+    "params": {
+      "lr0": 0.01,
+      "weight_decay": 0.0005,
+      "mosaic": 1.0,
+      "copy_paste": 0.0,
+      "scale": 0.5,
+      "fliplr": 0.5,
+      "flipud": 0.0,
+      "cls": 0.5
+    },
+    "val_mask_mAP50_95": 0.43879,
+    "ok": true,
+    "minutes": 9.0
+  }
+}

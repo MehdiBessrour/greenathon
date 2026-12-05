@@ -1,0 +1,14 @@
+# Baseline : yolo11n-seg, données équilibrées (work/data/balanced), graine 2
+# Epochs choisis à partir du test d'1 epoch (54.5 s par epoch, validation comprise) :
+# 3.5 h permettraient ~230 epochs, on applique le plafond de 60.
+name: baseline_s2
+model: yolo11n-seg.pt
+data: work/data/balanced/data.yaml
+epochs: 60
+imgsz: 640
+batch: 8
+batch_fallback: [4, 2]
+seed: 2
+patience: 15
+device: 0
+workers: 4

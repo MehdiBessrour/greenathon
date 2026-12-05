@@ -1,0 +1,35 @@
+200 / 2910 images
+400 / 2910 images
+600 / 2910 images
+800 / 2910 images
+1000 / 2910 images
+1200 / 2910 images
+1400 / 2910 images
+1600 / 2910 images
+1800 / 2910 images
+2000 / 2910 images
+2200 / 2910 images
+2400 / 2910 images
+2600 / 2910 images
+2800 / 2910 images
+=== SAM 2 (sam2.1_t) : raffinement des masques du train ===
+Images traitées : 2910 | images avec au moins un masque remplacé : 2884
+Objets : 7113 | remplacés par SAM (IoU >= 0.5) : 7078 (99.5 %) | gardés d'origine : 35
+IoU SAM vs origine : moyenne 0.853 | médiane 0.874 | p10 0.743 | p90 0.939
+Répartition des IoU :
+   [0.0 - 0.3[ : 5
+   [0.3 - 0.5[ : 30
+   [0.5 - 0.7[ : 368
+   [0.7 - 0.8[ : 1127
+   [0.8 - 0.9[ : 3169
+   [0.9 - 1.0[ : 2414
+Par classe (remplacés / total, IoU médiane) :
+   Cardboar   536 /  537   0.893
+   Fabrics    940 /  945   0.869
+   Glass      595 /  595   0.904
+   Metal      525 /  525   0.889
+   Other      686 /  695   0.840
+   Plastic   3273 / 3280   0.874
+   Wood       523 /  536   0.825
+écrit : /home/raki/Desktop/grenathon1.0/work/reports/p3_sam2_grid_1_random.jpg
+écrit : /home/raki/Desktop/grenathon1.0/work/reports/p3_sam2_grid_2_most_changed.jpg

@@ -1,0 +1,46 @@
+{
+  "nom": "ncnn_fp16_t2_n300",
+  "backend": "ncnn",
+  "modele": "model_ncnn",
+  "threads": 2,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 59.5,
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 184.3,
+  "latence_reseau_ms": {
+    "moyenne": 174.9,
+    "p50": 178.6,
+    "p95": 187.6
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 198.2,
+    "p50": 200.1,
+    "p95": 217.0
+  },
+  "fps_bout_en_bout": 5.04,
+  "puissance_W": {
+    "repos": 2.52,
+    "bench": 5.27,
+    "nette": 2.75,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 0.545,
+  "fps_par_watt_net": 1.84,
+  "fps_par_watt_total": 0.96,
+  "temperature_max_c": 72.5,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 5.0,
+    "10": 4.9,
+    "20": 5.1,
+    "30": 5.0,
+    "40": 5.1,
+    "50": 5.17
+  },
+  "run": "baseline_s0",
+  "format": "ncnn_fp16"
+}

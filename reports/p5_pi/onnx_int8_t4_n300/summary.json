@@ -1,0 +1,48 @@
+{
+  "nom": "onnx_int8_t4_n300",
+  "backend": "onnx",
+  "modele": "model_onnx_int8.onnx",
+  "threads": 4,
+  "fp16": true,
+  "images": 300,
+  "inferences": 300,
+  "duree_s": 92.7,
+  "taille_modele_Mo": 3.56,
+  "ram_rss_Mo": 244.1,
+  "latence_reseau_ms": {
+    "moyenne": 285.6,
+    "p50": 284.7,
+    "p95": 301.4
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 309.1,
+    "p50": 308.0,
+    "p95": 335.6
+  },
+  "fps_bout_en_bout": 3.24,
+  "puissance_W": {
+    "repos": 2.54,
+    "bench": 6.25,
+    "nette": 3.71,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 1.146,
+  "fps_par_watt_net": 0.87,
+  "fps_par_watt_total": 0.52,
+  "temperature_max_c": 76.8,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 3.2,
+    "10": 3.2,
+    "20": 3.2,
+    "30": 3.2,
+    "40": 3.3,
+    "50": 3.2,
+    "60": 3.2,
+    "70": 3.3,
+    "80": 3.3,
+    "90": 3.3
+  }
+}

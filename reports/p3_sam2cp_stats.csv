@@ -1,0 +1,8 @@
+classe,AP_val_baseline,instances_avant,collages_ajoutes,instances_apres,sources_propres
+Cardboar,0.585,537,0,537,0
+Fabrics,0.2418,945,283,1228,476
+Glass,0.7221,595,0,595,0
+Metal,0.7771,525,0,525,0
+Other,0.2866,695,208,903,266
+Plastic,0.6965,3280,0,3280,0
+Wood,0.2876,536,157,693,124

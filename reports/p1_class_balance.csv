@@ -1,0 +1,9 @@
+classe,train_avant,train_apres,facteur,val,test
+Cardboar,393,537,1.37,83,83
+Fabrics,745,945,1.27,127,119
+Glass,534,595,1.11,111,112
+Metal,372,525,1.41,78,78
+Other,538,695,1.29,132,117
+Plastic,2799,3280,1.17,547,552
+Wood,281,536,1.91,55,66
+IMAGES_train,2481,2910,1.17,,

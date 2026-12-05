@@ -1,0 +1,30 @@
+Sat Dec  5 04:34:26 PM CET 2026 début file d'attente
+Sat Dec  5 05:15:26 PM CET 2026 baseline_s0 terminé
+Sat Dec  5 05:15:40 PM CET 2026 eval baseline_s0 val code=0
+Sat Dec  5 05:15:53 PM CET 2026 eval baseline_s0 test code=0
+Sat Dec  5 05:15:59 PM CET 2026 export COCO baseline_s0 code=0
+Sat Dec  5 05:26:16 PM CET 2026 SAM2 raffinement code=0
+Sat Dec  5 06:19:22 PM CET 2026 entraînement baseline_s1 code=0
+Sat Dec  5 06:19:43 PM CET 2026 eval baseline_s1 val code=0
+Sat Dec  5 06:20:02 PM CET 2026 eval baseline_s1 test code=0
+Sat Dec  5 06:20:19 PM CET 2026 export COCO baseline_s1 code=0
+Sat Dec  5 07:15:21 PM CET 2026 entraînement baseline_s2 code=0
+Sat Dec  5 07:15:44 PM CET 2026 eval baseline_s2 val code=0
+Sat Dec  5 07:16:04 PM CET 2026 eval baseline_s2 test code=0
+Sat Dec  5 07:16:21 PM CET 2026 export COCO baseline_s2 code=0
+Sat Dec  5 08:02:31 PM CET 2026 entraînement sam2_s0 code=0
+Sat Dec  5 08:02:52 PM CET 2026 eval sam2_s0 val code=0
+Sat Dec  5 08:03:12 PM CET 2026 eval sam2_s0 test code=0
+Sat Dec  5 08:03:31 PM CET 2026 export COCO sam2_s0 code=0
+Sat Dec  5 08:03:31 PM CET 2026 file d'attente terminée
+Sat Dec  5 09:06:14 PM CET 2026 entraînement yolo26n_s0 code=0
+Sat Dec  5 09:06:34 PM CET 2026 eval yolo26n_s0 val code=0
+Sat Dec  5 09:06:55 PM CET 2026 eval yolo26n_s0 test code=0
+Sat Dec  5 09:07:14 PM CET 2026 export COCO yolo26n_s0 code=0
+Sat Dec  5 09:07:29 PM CET 2026 file de nuit : début
+Sat Dec  5 10:00:25 PM CET 2026 entraînement sam2_strict_s0 code=0
+Sat Dec  5 10:00:46 PM CET 2026 eval sam2_strict_s0 val code=0
+Sat Dec  5 10:01:07 PM CET 2026 eval sam2_strict_s0 test code=0
+Sat Dec  5 10:01:24 PM CET 2026 export COCO sam2_strict_s0 code=0
+Sat Dec  5 10:03:36 PM CET 2026 file de nuit (night4) arrêtée volontairement pendant l'essai 0 du tuning : ajout de la méthode SAM 2 copier-coller avant le run final
+Sat Dec  5 10:05:02 PM CET 2026 file de nuit v5 : début (tuning -> sam2cp_s0 -> final -> sam2cp_s1? -> yolo26n_s1?)

@@ -1,0 +1,14 @@
+# P3 méthode 1 bis : SAM 2 strict (masque SAM gardé seulement si IoU >= 0.85), même config que baseline_s0
+# Epochs choisis à partir du test d'1 epoch (54.5 s par epoch, validation comprise) :
+# 3.5 h permettraient ~230 epochs, on applique le plafond de 60.
+name: sam2_strict_s0
+model: yolo11n-seg.pt
+data: work/data/balanced_sam2_strict/data.yaml
+epochs: 60
+imgsz: 640
+batch: 8
+batch_fallback: [4, 2]
+seed: 0
+patience: 15
+device: 0
+workers: 4

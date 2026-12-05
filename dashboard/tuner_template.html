@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuner Coastal-Seg</title>
+<style>
+/* Thème : variables de couleur (clair / sombre) */
+:root {
+  color-scheme: light;
+  --surface-0: #f4f4f2; --surface-1: #fcfcfb; --border: #dddcd7;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+  --grid: #e7e6e2; --axis: #9a9993;
+  --s-baseline: #2a78d6; --s-sam2: #eb6834; --s-yolo26: #1baf7a; --s-strict: #6250d6; --s-cp: #e87ba4;
+  --good-bg: #e3f4e5; --good-fg: #11632a; --warn-bg: #fdf0d8; --warn-fg: #7a4b00;
+  --accent: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #34332f;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --grid: #2a2a27; --axis: #6b6a64;
+    --s-baseline: #3987e5; --s-sam2: #d95926; --s-yolo26: #199e70; --s-strict: #9085e9; --s-cp: #d55181;
+    --good-bg: #173a22; --good-fg: #9fe0b0; --warn-bg: #3d2e0f; --warn-fg: #f3cf86;
+    --accent: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #34332f;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+  --grid: #2a2a27; --axis: #6b6a64;
+  --s-baseline: #3987e5; --s-sam2: #d95926; --s-yolo26: #199e70; --s-strict: #9085e9; --s-cp: #d55181;
+  --good-bg: #173a22; --good-fg: #9fe0b0; --warn-bg: #3d2e0f; --warn-fg: #f3cf86;
+  --accent: #3987e5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 20px 16px 8px; max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); margin: 0; }
+main { max-width: 1200px; margin: 0 auto; padding: 0 16px 40px; }
+section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; margin: 16px 0; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+.hint { color: var(--text-muted); font-size: 12.5px; margin: 0 0 12px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+button, select, label.btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:focus-visible, select:focus-visible, label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=file] { display: none; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 600; cursor: pointer; user-select: none; }
+th:first-child, td:first-child, td.l, th.l { text-align: left; }
+tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; }
+.pill.good { background: var(--good-bg); color: var(--good-fg); }
+.pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--text-secondary); margin: 6px 0; }
+.legend label { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.legend input { margin: 0; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  display: none; z-index: 5; min-width: 150px; }
+.tip b { display: block; margin-bottom: 3px; }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+.tip .row span:last-child { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.empty { color: var(--text-muted); padding: 20px; text-align: center; border: 1px dashed var(--border); border-radius: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+pre { background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px; }
+footer { color: var(--text-muted); font-size: 12px; text-align: center; padding: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tuner Coastal-FoundationSeg — équipe chameleons</h1>
+  <p class="sub">Agent d'expériences : file GPU automatique → évaluation automatique → record.json → ce tableau → validation humaine → best_config.yaml → export NCNN → mesure sur Raspberry Pi 5.</p>
+  <p class="sub" id="gen"></p>
+</header>
+<main>
+
+<section>
+  <div class="bar">
+    <label class="btn">Importer des fichiers JSON
+      <input type="file" id="files" multiple accept=".json,application/json"></label>
+    <button id="theme" type="button">Thème clair / sombre</button>
+    <span class="hint" style="margin:0">record.json des runs, ou summary.json des mesures Pi (ajoutés aux données intégrées).</span>
+  </div>
+</section>
+
+<section>
+  <h2>1. Runs</h2>
+  <p class="hint">Masques, mAP50-95 et mAP50 (Ultralytics). mIoU à conf 0,25. Petits déchets : masque &lt; 1024 px², IoU ≥ 0,5, une seule classe. Cliquer un en-tête pour trier. « Valider » télécharge la configuration du run ; rien n'est appliqué automatiquement.</p>
+  <div class="scroll"><table id="runs"></table></div>
+</section>
+
+<section>
+  <h2>2. Convergence (val, mAP50-95 masques par epoch)</h2>
+  <p class="hint">Couleur = variante de données / famille ; trait pointillé = graine 1, tirets = graine 2. Cocher / décocher pour afficher.</p>
+  <div class="legend" id="convLegend"></div>
+  <div class="chart" id="conv"></div>
+</section>
+
+<section>
+  <h2>2 bis. Mini-tuning Optuna (TPE)</h2>
+  <p class="hint">Objectif : mAP50-95 masques sur la VAL (le test n'est jamais utilisé). Essai 0 = réglages par défaut (référence). Points = chaque essai de 10 epochs ; ligne = meilleur résultat obtenu jusqu'ici. Les hyperparamètres ne sont repris pour le run final que s'ils battent la référence de plus de 0,01.</p>
+  <div class="legend" id="tuneLegend"></div>
+  <div class="chart" id="tune"></div>
+  <div class="scroll" style="margin-top:12px"><table id="tunetab"></table></div>
+</section>
+
+<section>
+  <h2>3. Ablation automatique</h2>
+  <p class="hint">Moyenne ± écart-type sur les graines. Δ = écart à la moyenne baseline. « Significatif » si |Δ| &gt; 2 × écart-type des graines baseline. Les choix se font sur la VAL ; le TEST sert uniquement au rapport.</p>
+  <div class="scroll"><table id="abl"></table></div>
+</section>
+
+<section>
+  <h2>4. Pareto précision – latence – énergie (Raspberry Pi 5)</h2>
+  <p class="hint">Chaque point = une mesure réelle sur la Pi (modèle exporté × nombre de threads). Précision = mAP50-95 masques sur notre test pour ce format d'export. Front de Pareto en trait plein : aucun autre point n'est à la fois plus rapide et plus précis.</p>
+  <div class="bar">
+    <label for="px">Axe horizontal :</label>
+    <select id="px">
+      <option value="p50">Latence p50 bout en bout (ms)</option>
+      <option value="p95">Latence p95 bout en bout (ms)</option>
+      <option value="j">Énergie nette (J / image)</option>
+    </select>
+  </div>
+  <div class="legend" id="parLegend"></div>
+  <div class="chart" id="pareto"></div>
+  <div class="scroll" style="margin-top:12px"><table id="pitab"></table></div>
+</section>
+
+<section>
+  <h2>5. Workflow de l'agent</h2>
+  <p class="hint">Ce qui est automatique (bleu) et ce qui demande un humain (orange).</p>
+  <div class="chart" id="flow"></div>
+</section>
+
+<section>
+  <h2>Configuration validée</h2>
+  <p class="hint">Aperçu du dernier fichier best_config.yaml exporté.</p>
+  <pre id="cfg">Aucun run validé pour l'instant.</pre>
+</section>
+</main>
+<footer>Fichier autonome (hors ligne). Généré par work/scripts/12_build_dashboard.py.</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* Données intégrées par 12_build_dashboard.py */
+const DATA = /*__DATA__*/{"runs":[],"pi":[],"quant":[],"tune":null,"generated":""}/*__END__*/;
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const fmt = (v, d = 3) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const std = a => a.length < 2 ? 0 : Math.sqrt(a.reduce((s, x) => s + (x - mean(a)) ** 2, 0) / (a.length - 1));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+/* --- Normalisation d'un record.json en "run" ---------------------------------- */
+function toRun(r, fallbackName) {
+  const c = r.config || {};
+  const name = r.name || c.name || fallbackName;
+  const model = String(c.model || "");
+  const data = String(c.data || "");
+  const family = /yolo26/i.test(model) ? "YOLO26n-seg" : "YOLO11n-seg";
+  const variant = /^tune_/.test(name || "") ? "tune" : /yolo26/i.test(model) ? "yolo26" :
+    /sam2cp/i.test(data) ? "sam2cp" : /sam2_strict/i.test(data) ? "sam2_strict" : (/sam2/i.test(data) ? "sam2" : "baseline");
+  const ev = r.eval || {};
+  const pick = (sp, k) => ev[sp] ? ev[sp][k] : null;
+  const sl = (sp, k) => ev[sp] && ev[sp].small_litter ? ev[sp].small_litter[k] : null;
+  const curve = (r.epochs || []).map(e => [e.epoch, e["metrics/mAP50-95(M)"]]).filter(p => p[1] !== undefined);
+  return {
+    name, family, variant, seed: c.seed, epochs: (r.epochs || []).length, epochsPlanned: c.epochs,
+    best: r.best_epoch, final: /^final/.test(name),
+    val: pick("val", "mask_mAP50_95"), test: pick("test", "mask_mAP50_95"),
+    val50: pick("val", "mask_mAP50"), test50: pick("test", "mask_mAP50"),
+    valIoU: pick("val", "mIoU"), testIoU: pick("test", "mIoU"),
+    small: sl("test", "small_recall"), fa: sl("test", "false_alarms_per_image"),
+    valSmall: sl("val", "small_recall"),
+    duration: r.epochs && r.epochs.length ? r.epochs[r.epochs.length - 1].time : r.duration_s,
+    curve, args: r.args || null, config: c, versions: r.versions || {}
+  };
+}
+let RUNS = DATA.runs.map(r => toRun(r));
+let PI = DATA.pi.slice();
+const QUANT = DATA.quant || [];
+const VAR_COLOR = { baseline: "--s-baseline", sam2: "--s-sam2", sam2_strict: "--s-strict", sam2cp: "--s-cp", yolo26: "--s-yolo26", tune: "--text-muted" };
+const VAR_LABEL = { baseline: "Baseline (masques d'origine)", sam2: "SAM 2 (masques raffinés, IoU ≥ 0,5)", sam2_strict: "SAM 2 strict (IoU ≥ 0,85)", sam2cp: "SAM 2 copier-coller (classes faibles)", yolo26: "YOLO26n-seg", tune: "Essai de tuning (10 epochs)" };
+const DASH = { 0: "", 1: "2 3", 2: "7 4" };
+
+/* --- 1. Tableau des runs ------------------------------------------------------------ */
+let sortKey = "name", sortDir = 1;
+const COLS = [
+  ["name", "Run", r => `<span class="dot" style="background:var(${VAR_COLOR[r.variant]})"></span>${r.name}`, "l"],
+  ["family", "Famille", r => r.family, "l"],
+  ["variant", "Données", r => r.variant === "yolo26" ? "baseline" : r.variant === "tune" ? "tuning" : r.variant, "l"],
+  ["seed", "Graine", r => r.seed ?? "–"],
+  ["epochs", "Epochs", r => r.epochs + (r.epochsPlanned && r.epochsPlanned !== r.epochs ? "/" + r.epochsPlanned : "")],
+  ["best", "Meilleur ep.", r => r.best ?? "–"],
+  ["val", "Val mAP50-95", r => fmt(r.val)],
+  ["test", "Test mAP50-95", r => fmt(r.test)],
+  ["test50", "Test mAP50", r => fmt(r.test50)],
+  ["testIoU", "Test mIoU", r => fmt(r.testIoU)],
+  ["small", "Petits (rappel)", r => fmt(r.small)],
+  ["fa", "Fausses al./img", r => fmt(r.fa, 2)],
+  ["duration", "Durée (min)", r => r.duration ? fmt(r.duration / 60, 0) : "–"],
+];
+function drawRuns() {
+  const rows = RUNS.slice().sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    return (x === y ? 0 : (x === null || x === undefined) ? 1 : (y === null || y === undefined) ? -1 : x > y ? 1 : -1) * sortDir;
+  });
+  const t = $("#runs");
+  t.innerHTML = "<thead><tr>" + COLS.map(c => `<th class="${c[3] || ""}" data-k="${c[0]}">${c[1]}${sortKey === c[0] ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") +
+    "<th></th></tr></thead><tbody>" +
+    (rows.length ? rows.map(r => "<tr>" + COLS.map(c => `<td class="${c[3] || ""}">${c[2](r)}</td>`).join("") +
+      `<td><button type="button" data-v="${r.name}">Valider</button></td></tr>`).join("")
+      : `<tr><td colspan="${COLS.length + 1}" class="l">Aucun run chargé.</td></tr>`) + "</tbody>";
+  t.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+    const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; drawRuns();
+  });
+  t.querySelectorAll("button[data-v]").forEach(b => b.onclick = () => validate(b.dataset.v));
+}
+
+/* --- "Valider" : export best_config.yaml + .json (téléchargement, rien n'est appliqué) --- */
+function toYaml(o, ind = "") {
+  return Object.entries(o).map(([k, v]) => {
+    if (v && typeof v === "object" && !Array.isArray(v)) return `${ind}${k}:\n${toYaml(v, ind + "  ")}`;
+    if (Array.isArray(v)) return `${ind}${k}: [${v.join(", ")}]`;
+    return `${ind}${k}: ${v === null ? "null" : v}`;
+  }).join("\n");
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function validate(name) {
+  const r = RUNS.find(x => x.name === name);
+  if (!r) return;
+  const out = {
+    valide_le: new Date().toISOString(), run: r.name, famille: r.family, donnees: r.variant,
+    selection: "validation humaine dans le tableau de bord (critère : mAP50-95 masques VAL)",
+    metriques: { val_mask_mAP50_95: r.val, test_mask_mAP50_95: r.test, test_mIoU: r.testIoU,
+      test_petits_rappel: r.small, test_fausses_alarmes_par_image: r.fa },
+    config_lancement: r.config,
+    hyperparametres_ultralytics: r.args || "(args.yaml non disponible)",
+    versions: r.versions
+  };
+  const y = "# best_config.yaml — généré par le tableau de bord (NON appliqué automatiquement)\n" + toYaml(out);
+  download("best_config.yaml", y, "text/yaml");
+  download("best_config.json", JSON.stringify(out, null, 2), "application/json");
+  $("#cfg").textContent = y;
+}
+
+/* --- Infobulle -------------------------------------------------------------------------- */
+const tip = $("#tip");
+function showTip(evt, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = evt.pageX + pad, y = evt.pageY + pad;
+  if (x + w > window.scrollX + document.documentElement.clientWidth - 8) x = evt.pageX - w - pad;
+  if (y + h > window.scrollY + window.innerHeight - 8) y = evt.pageY - h - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+/* --- Axes communs ------------------------------------------------------------------------ */
+function nice(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step;
+  const ticks = []; for (let v = a; v <= b + step / 2; v += step) ticks.push(+v.toFixed(10));
+  return { a, b, ticks };
+}
+function axes(svg, W, H, m, xs, ys, xlab, ylab, xd = 0, yd = 2) {
+  const g = el("g", {}, svg);
+  ys.ticks.forEach(v => {
+    const y = m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+    el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, stroke: css("--grid"), "stroke-width": 1 }, g);
+    const t = el("text", { x: m.l - 8, y: y + 4, "text-anchor": "end", fill: css("--text-muted"), "font-size": 11 }, g);
+    t.textContent = v.toFixed(yd);
+  });
+  xs.ticks.forEach(v => {
+    const x = m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r);
+    const t = el("text", { x, y: H - m.b + 16, "text-anchor": "middle", fill: css("--text-muted"), "font-size": 11 }, g);
+    t.textContent = v.toFixed(xd);
+  });
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: css("--axis") }, g);
+  const xl = el("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle", fill: css("--text-secondary"), "font-size": 12 }, g);
+  xl.textContent = xlab;
+  const yl = el("text", { x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", fill: css("--text-secondary"), "font-size": 12,
+    transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, g);
+  yl.textContent = ylab;
+}
+
+/* --- 2. Convergence ------------------------------------------------------------------------- */
+const hidden = new Set(DATA.runs.map(r => r.name).filter(n => /^tune_/.test(n || "")));
+function drawConv() {
+  const box = $("#conv"); box.innerHTML = "";
+  const runs = RUNS.filter(r => r.curve.length);
+  $("#convLegend").innerHTML = runs.map(r => `<label><input type="checkbox" data-r="${r.name}" ${hidden.has(r.name) ? "" : "checked"}>
+    <svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(${VAR_COLOR[r.variant]})" stroke-width="2" stroke-dasharray="${DASH[r.seed % 3] || ""}"/></svg>${r.name}</label>`).join("");
+  $("#convLegend").querySelectorAll("input").forEach(i => i.onchange = () => {
+    i.checked ? hidden.delete(i.dataset.r) : hidden.add(i.dataset.r); drawConv();
+  });
+  const vis = runs.filter(r => !hidden.has(r.name));
+  if (!vis.length) { box.innerHTML = '<div class="empty">Aucune courbe affichée.</div>'; return; }
+  const W = 900, H = 340, m = { l: 56, r: 20, t: 12, b: 40 };
+  const maxE = Math.max(...vis.map(r => r.curve[r.curve.length - 1][0]));
+  const all = vis.flatMap(r => r.curve.map(p => p[1]));
+  const xs = nice(0, maxE, 6), ys = nice(Math.max(0, Math.min(...all) - 0.02), Math.max(...all) + 0.02, 5);
+  const X = v => m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Courbes de convergence" }, box);
+  axes(svg, W, H, m, xs, ys, "Epoch", "mAP50-95 masques (val)", 0, 2);
+  vis.forEach(r => el("path", { d: r.curve.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(""),
+    fill: "none", stroke: css(VAR_COLOR[r.variant]), "stroke-width": 2, "stroke-dasharray": DASH[r.seed % 3] || "",
+    "stroke-linejoin": "round" }, svg));
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const e = Math.round(xs.a + (p.x - m.l) / (W - m.l - m.r) * (xs.b - xs.a));
+    cross.setAttribute("x1", X(e)); cross.setAttribute("x2", X(e)); cross.setAttribute("visibility", "visible");
+    const rows = vis.map(r => [r, (r.curve.find(q => q[0] === e) || [])[1]]).filter(q => q[1] !== undefined)
+      .sort((a, b) => b[1] - a[1]);
+    showTip(ev, `<b>Epoch ${e}</b>` + rows.map(([r, v]) => `<div class="row"><span><span class="dot" style="background:var(${VAR_COLOR[r.variant]})"></span>${r.name}</span><span>${fmt(v)}</span></div>`).join(""));
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
+}
+
+/* --- 2 bis. Optuna : meilleur résultat en fonction de l'essai --------------------------------- */
+function drawTune() {
+  const box = $("#tune"); box.innerHTML = "";
+  const T = (DATA.tune && DATA.tune.trials) ? DATA.tune.trials.filter(t => t.ok !== false) : [];
+  if (!T.length) { box.innerHTML = '<div class="empty">Mini-tuning pas encore lancé (prévu cette nuit après sam2_s1).</div>';
+    $("#tunetab").innerHTML = ""; $("#tuneLegend").innerHTML = ""; return; }
+  const ref = T.find(t => t.reference);
+  $("#tuneLegend").innerHTML = `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${css("--s-baseline")}"/></svg> essai</span>` +
+    `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--s-baseline")}" stroke-width="2"/></svg> meilleur jusqu'ici</span>` +
+    (ref ? `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--text-muted")}" stroke-width="1.5" stroke-dasharray="4 3"/></svg> référence + 0,01 (seuil d'adoption)</span>` : "");
+  const W = 900, H = 300, m = { l: 56, r: 20, t: 14, b: 40 };
+  const vals = T.map(t => t.val_mask_mAP50_95).concat(ref ? [ref.val_mask_mAP50_95 + 0.01] : []);
+  const xs = nice(0, Math.max(1, T.length - 1), Math.min(12, T.length)), ys = nice(Math.min(...vals) - 0.01, Math.max(...vals) + 0.01, 5);
+  const X = v => m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Convergence du mini-tuning" }, box);
+  axes(svg, W, H, m, xs, ys, "Essai n°", "mAP50-95 masques (val)", 0, 3);
+  if (ref) el("line", { x1: m.l, x2: W - m.r, y1: Y(ref.val_mask_mAP50_95 + 0.01), y2: Y(ref.val_mask_mAP50_95 + 0.01),
+    stroke: css("--text-muted"), "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
+  let best = -1; const bs = T.map(t => (best = Math.max(best, t.val_mask_mAP50_95)));
+  el("path", { d: T.map((t, i) => (i ? `L${X(t.trial)},${Y(bs[i - 1])} L` : "M") + X(t.trial) + "," + Y(bs[i])).join(" "),
+    fill: "none", stroke: css("--s-baseline"), "stroke-width": 2 }, svg);
+  T.forEach(t => {
+    el("circle", { cx: X(t.trial), cy: Y(t.val_mask_mAP50_95), r: 5.5, fill: css(t.reference ? "--text-muted" : "--s-baseline"),
+      stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+    const hit = el("circle", { cx: X(t.trial), cy: Y(t.val_mask_mAP50_95), r: 13, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(ev, `<b>Essai ${t.trial}${t.reference ? " (référence)" : ""}</b>` +
+      `<div class="row"><span>val mAP50-95</span><span>${fmt(t.val_mask_mAP50_95)}</span></div>` +
+      Object.entries(t.params).map(([k, v]) => `<div class="row"><span>${k}</span><span>${fmt(v, 4)}</span></div>`).join("")));
+    hit.addEventListener("mouseleave", hideTip);
+  });
+  const keys = Object.keys(T[0].params);
+  $("#tunetab").innerHTML = "<thead><tr><th class='l'>Essai</th><th>Val mAP50-95</th>" + keys.map(k => `<th>${k}</th>`).join("") + "<th>min</th></tr></thead><tbody>" +
+    T.slice().sort((a, b) => b.val_mask_mAP50_95 - a.val_mask_mAP50_95).map(t => `<tr><td class="l">${t.trial}${t.reference ? " (réf.)" : ""}</td><td>${fmt(t.val_mask_mAP50_95)}</td>` +
+      keys.map(k => `<td>${fmt(t.params[k], 4)}</td>`).join("") + `<td>${fmt(t.minutes, 0)}</td></tr>`).join("") + "</tbody>";
+}
+
+/* --- 3. Ablation ------------------------------------------------------------------------------ */
+function drawAbl() {
+  const groups = [
+    ["Baseline (YOLO11n-seg, masques d'origine)", RUNS.filter(r => r.variant === "baseline" && !r.final)],
+    ["SAM 2, IoU ≥ 0,5 (YOLO11n-seg, 99,5 % des masques remplacés)", RUNS.filter(r => r.variant === "sam2" && !r.final)],
+    ["SAM 2 strict, IoU ≥ 0,85 (YOLO11n-seg, 62 % des masques remplacés)", RUNS.filter(r => r.variant === "sam2_strict" && !r.final)],
+    ["SAM 2 copier-coller : Fabrics/Other/Wood (+648 objets collés, masques humains intacts)", RUNS.filter(r => r.variant === "sam2cp" && !r.final)],
+    ["YOLO26n-seg (masques d'origine)", RUNS.filter(r => r.variant === "yolo26" && !r.final)],
+    ...RUNS.filter(r => r.final).map(r => [`Final ${r.name}`, [r]]),
+  ].filter(g => g[1].length);
+  const metrics = [["val", "Val mAP50-95"], ["test", "Test mAP50-95"], ["testIoU", "Test mIoU"], ["small", "Test petits"]];
+  const base = groups.length ? groups[0][1] : [];
+  const bStat = k => { const v = base.map(r => r[k]).filter(x => x !== null && x !== undefined); return [v.length ? mean(v) : null, std(v)]; };
+  let h = "<thead><tr><th class='l'>Groupe</th><th>n graines</th>" +
+    metrics.map(m => `<th>${m[1]}</th><th>Δ</th>`).join("") + "<th class='l'>Significatif (val) ?</th></tr></thead><tbody>";
+  groups.forEach(([label, rs], gi) => {
+    h += `<tr><td class="l">${label}</td><td>${rs.length}</td>`;
+    let sig = "";
+    metrics.forEach(([k]) => {
+      const v = rs.map(r => r[k]).filter(x => x !== null && x !== undefined);
+      if (!v.length) { h += "<td>–</td><td>–</td>"; return; }
+      const mu = mean(v), sd = std(v), [bm, bs] = bStat(k);
+      h += `<td>${fmt(mu)}${v.length > 1 ? " ± " + fmt(sd) : ""}</td>`;
+      if (gi === 0 || bm === null) h += "<td>–</td>";
+      else {
+        const d = mu - bm;
+        h += `<td>${d >= 0 ? "+" : ""}${fmt(d)}</td>`;
+        if (k === "val") sig = Math.abs(d) > 2 * bs
+          ? `<span class="pill ${d > 0 ? "good" : "warn"}">${d > 0 ? "▲ oui, gain" : "▼ oui, perte"} (|Δ| > ${fmt(2 * bs)})</span>`
+          : `<span class="pill warn">— non (dans le bruit ±${fmt(2 * bs)})</span>`;
+      }
+    });
+    h += `<td class="l">${gi === 0 ? "référence" : sig}</td></tr>`;
+  });
+  $("#abl").innerHTML = groups.length ? h + "</tbody>" : "<tr><td class='l'>Aucun run évalué.</td></tr>";
+}
+
+/* --- 4. Pareto (mesures Pi) ------------------------------------------------------------------ */
+function piPoints() {
+  return PI.map(s => {
+    const run = s.run || "baseline_s0";
+    const fmtExp = s.format || (s.backend === "onnx" ? "onnx_int8" : "ncnn_fp16");
+    let acc = null;
+    const q = QUANT.find(q => q.run === run && q.modele === fmtExp);
+    if (q) acc = +q.mask_mAP50_95;
+    else { const r = RUNS.find(r => r.name === run); acc = r ? r.test : null; }
+    const e = s.latence_bout_en_bout_ms || {};
+    const r = RUNS.find(x => x.name === run);
+    const mode = (s.fastmask ? " · masques rapides" : "") + (s.pipeline ? " · pipeline" : "") + (s.source === "live_server.py" ? " · démo live" : "");
+    return { label: `${run} · ${fmtExp} · ${s.threads} threads${mode}${s.duree_s > 200 ? " · 5 min" : ""}`, run, fmtExp,
+      variant: r ? r.variant : "baseline", threads: s.threads, acc, p50: e.p50, p95: e.p95,
+      j: s.energie_J_par_image_nette, fps: s.fps_bout_en_bout, w: (s.puissance_W || {}).nette,
+      tmax: s.temperature_max_c, thr: (s.throttled_vus || []).join(" "), ram: s.ram_rss_Mo };
+  }).filter(p => p.acc !== null);
+}
+function drawPareto() {
+  const box = $("#pareto"); box.innerHTML = "";
+  const key = $("#px").value;
+  const pts = piPoints().filter(p => p[key] !== null && p[key] !== undefined);
+  const all = piPoints();
+  $("#pitab").innerHTML = all.length ? "<thead><tr><th class='l'>Mesure</th><th>Test mAP50-95</th><th>FPS</th><th>p50 ms</th><th>p95 ms</th><th>W net</th><th>J/image</th><th>T max °C</th><th class='l'>Bridage</th><th>RAM Mo</th></tr></thead><tbody>" +
+    all.map(p => `<tr><td class="l">${p.label}</td><td>${fmt(p.acc)}</td><td>${fmt(p.fps, 2)}</td><td>${fmt(p.p50, 0)}</td><td>${fmt(p.p95, 0)}</td><td>${fmt(p.w, 2)}</td><td>${fmt(p.j, 3)}</td><td>${fmt(p.tmax, 1)}</td><td class="l">${p.thr || "–"}</td><td>${fmt(p.ram, 0)}</td></tr>`).join("") + "</tbody>" : "";
+  const fams = [...new Set(pts.map(p => p.variant))];
+  $("#parLegend").innerHTML = fams.map(v => `<span><span class="dot" style="background:var(${VAR_COLOR[v]})"></span>${VAR_LABEL[v]}</span>`).join("") +
+    (pts.length ? `<span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${css("--text-muted")}"/></svg> NCNN FP16</span><span><svg width="12" height="12"><rect x="1" y="1" width="10" height="10" rx="2" fill="${css("--text-muted")}"/></svg> INT8</span>` : "") +
+    (pts.length ? `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--text-secondary")}" stroke-width="2"/></svg>Front de Pareto</span>` : "");
+  if (!pts.length) { box.innerHTML = '<div class="empty">Pas encore de mesure Raspberry Pi intégrée. Importer les summary.json (resultats/*/summary.json) ou relancer 12_build_dashboard.py.</div>'; return; }
+  const W = 900, H = 340, m = { l: 56, r: 20, t: 16, b: 40 };
+  const xv = pts.map(p => p[key]), yv = pts.map(p => p.acc);
+  const xs = nice(Math.min(...xv) * 0.9, Math.max(...xv) * 1.08, 6), ys = nice(Math.min(...yv) - 0.01, Math.max(...yv) + 0.01, 5);
+  const X = v => m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Front de Pareto précision latence" }, box);
+  const xlab = { p50: "Latence p50 bout en bout (ms) — plus à gauche = plus rapide", p95: "Latence p95 bout en bout (ms)", j: "Énergie nette par image (J)" }[key];
+  axes(svg, W, H, m, xs, ys, xlab, "mAP50-95 masques (test)", key === "j" ? 2 : 0, 3);
+  // front : on minimise x et on maximise la précision
+  const front = pts.filter(p => !pts.some(q => q !== p && q[key] <= p[key] && q.acc >= p.acc && (q[key] < p[key] || q.acc > p.acc)))
+    .sort((a, b) => a[key] - b[key]);
+  if (front.length > 1) el("path", { d: front.map((p, i) => (i ? "L" : "M") + X(p[key]) + "," + Y(p.acc)).join(""),
+    fill: "none", stroke: css("--text-secondary"), "stroke-width": 2 }, svg);
+  pts.forEach(p => {
+    const onF = front.includes(p);
+    // forme = format d'export : rond = NCNN FP16, carré = INT8
+    const rr = onF ? 7 : 5.5, common = { fill: css(VAR_COLOR[p.variant]), stroke: css("--surface-1"), "stroke-width": 2 };
+    if (/int8/i.test(p.fmtExp)) el("rect", { x: X(p[key]) - rr, y: Y(p.acc) - rr, width: 2 * rr, height: 2 * rr, rx: 2, ...common }, svg);
+    else el("circle", { cx: X(p[key]), cy: Y(p.acc), r: rr, ...common }, svg);
+    const hit = el("circle", { cx: X(p[key]), cy: Y(p.acc), r: 14, fill: "transparent" }, svg);
+    hit.addEventListener("mousemove", ev => showTip(ev, `<b>${p.label}</b>
+      <div class="row"><span>mAP50-95 test</span><span>${fmt(p.acc)}</span></div>
+      <div class="row"><span>FPS</span><span>${fmt(p.fps, 2)}</span></div>
+      <div class="row"><span>p50 / p95</span><span>${fmt(p.p50, 0)} / ${fmt(p.p95, 0)} ms</span></div>
+      <div class="row"><span>J / image</span><span>${fmt(p.j, 3)}</span></div>
+      <div class="row"><span>Front de Pareto</span><span>${onF ? "oui" : "non"}</span></div>`));
+    hit.addEventListener("mouseleave", hideTip);
+    if (onF) { const t = el("text", { x: X(p[key]) + 10, y: Y(p.acc) + 18, fill: css("--text-secondary"), "font-size": 11 }, svg);
+      t.textContent = `${p.fmtExp} · ${p.threads}t`; }
+  });
+}
+
+/* --- 5. Workflow -------------------------------------------------------------------------------- */
+function drawFlow() {
+  const box = $("#flow"); box.innerHTML = "";
+  const steps = [
+    ["Données base1", "audit + fuite", "auto"], ["Split groupé", "+ équilibrage train", "auto"],
+    ["File GPU", "systemd, configs YAML", "auto"], ["Évaluation auto", "06_eval + COCO", "auto"],
+    ["record.json", "params + métriques", "auto"], ["Tableau de bord", "ablation + Pareto", "auto"],
+    ["Validation", "humain : choix val", "human"], ["best_config.yaml", "téléchargé", "human"],
+    ["Export NCNN", "09_export (FP16)", "auto"], ["Banc Pi 5", "latence, énergie", "auto"],
+  ];
+  const W = 900, cols = 5, bw = 150, bh = 58, gx = (W - cols * bw) / (cols - 1 + 0.0001), H = 2 * bh + 70;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Workflow de l'agent" }, box);
+  const defs = el("defs", {}, svg);
+  const mk = el("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0,0 L10,5 L0,10 z", fill: css("--axis") }, mk);
+  const pos = i => { const row = i < cols ? 0 : 1; const c = row ? cols - 1 - (i - cols) : i;
+    return [c * (bw + gx), row ? bh + 60 : 4]; };
+  steps.forEach((s, i) => {
+    const [x, y] = pos(i);
+    const col = s[2] === "auto" ? "--s-baseline" : "--s-sam2";
+    el("rect", { x, y, width: bw, height: bh, rx: 9, fill: css("--surface-0"), stroke: css(col), "stroke-width": 2 }, svg);
+    const t1 = el("text", { x: x + bw / 2, y: y + 24, "text-anchor": "middle", fill: css("--text-primary"), "font-size": 13, "font-weight": 600 }, svg);
+    t1.textContent = s[0];
+    const t2 = el("text", { x: x + bw / 2, y: y + 42, "text-anchor": "middle", fill: css("--text-secondary"), "font-size": 11 }, svg);
+    t2.textContent = s[1];
+    if (i < steps.length - 1) {
+      const [x2, y2] = pos(i + 1);
+      let d;
+      if (i === cols - 1) d = `M${x + bw / 2},${y + bh} L${x2 + bw / 2},${y2 - 2}`;
+      else if (i < cols) d = `M${x + bw},${y + bh / 2} L${x2 - 2},${y2 + bh / 2}`;
+      else d = `M${x},${y + bh / 2} L${x2 + bw + 2},${y2 + bh / 2}`;
+      el("path", { d, stroke: css("--axis"), "stroke-width": 1.5, fill: "none", "marker-end": "url(#arr)" }, svg);
+    }
+  });
+}
+
+/* --- Import de fichiers JSON (record.json ou summary.json) ------------------------------------ */
+$("#files").addEventListener("change", async ev => {
+  for (const f of ev.target.files) {
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.latence_bout_en_bout_ms) PI.push(j);
+      else if (j.config || j.epochs || j.eval) {
+        const r = toRun(j, f.name.replace(/\.json$/, ""));
+        RUNS = RUNS.filter(x => x.name !== r.name).concat(r);
+      }
+    } catch (e) { alert("Fichier illisible : " + f.name); }
+  }
+  drawAll();
+});
+$("#px").onchange = drawPareto;
+$("#theme").onclick = () => {
+  const cur = document.documentElement.dataset.theme ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = cur === "dark" ? "light" : "dark";
+  drawAll();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawAll());
+
+function drawAll() {
+  $("#gen").textContent = DATA.generated ? `Données intégrées le ${DATA.generated} · ${RUNS.length} runs · ${PI.length} mesures Pi` : "";
+  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawFlow();
+}
+drawAll();
+</script>
+</body>
+</html>

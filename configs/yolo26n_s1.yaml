@@ -1,0 +1,14 @@
+# Multi-familles : YOLO26n-seg, même données et réglages que baseline_s0 (graine 0, 60 epochs)
+# Epochs choisis à partir du test d'1 epoch (54.5 s par epoch, validation comprise) :
+# 3.5 h permettraient ~230 epochs, on applique le plafond de 60.
+name: yolo26n_s1
+model: work/weights/yolo26n-seg.pt
+data: work/data/balanced/data.yaml
+epochs: 60
+imgsz: 640
+batch: 8
+batch_fallback: [4, 2]
+seed: 1
+patience: 15
+device: 0
+workers: 4

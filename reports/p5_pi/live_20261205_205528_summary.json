@@ -1,0 +1,41 @@
+{
+  "nom": "live_20261205_205528",
+  "run": "baseline_s0",
+  "source": "live_server.py",
+  "capteurs": "réels (Pi 5)",
+  "backend": "ncnn",
+  "modele": "model_ncnn",
+  "format": "ncnn_fp16",
+  "precision_format": "FP16",
+  "imgsz": 640,
+  "threads": 4,
+  "inferences": 1689,
+  "duree_s": 340.3,
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 161.4,
+  "latence_reseau_ms": {
+    "moyenne": 179.2,
+    "p50": 180.0,
+    "p95": 191.8
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 199.2,
+    "p50": 199.7,
+    "p95": 216.0
+  },
+  "fps_bout_en_bout": 4.96,
+  "puissance_W": {
+    "repos": 2.362,
+    "bench": 5.312,
+    "nette": 2.95,
+    "source": "PMIC Pi 5"
+  },
+  "energie_J_par_image_nette": 0.594,
+  "fps_par_watt_net": 1.68,
+  "temperature_max_c": 74.1,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "score_fps": 2,
+  "score_p95": 2
+}
