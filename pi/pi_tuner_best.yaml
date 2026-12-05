@@ -1,0 +1,13 @@
+# pi_tuner_best.yaml — config d'exécution FIGÉE (16_pi_tuner.py, 06/12/2026 00:26), sélection sur la VALIDATION
+# post-traitement inchangé (conf 0.25, NMS 0.7, max 100, masque 0.5) ; prédictions identiques à la référence
+model_dir: model_ncnn_yolo26
+threads: 4
+fp16_arith: 1
+packing: 1
+winograd: 0
+sgemm: 0
+lightmode: 1
+pool: 0
+blocktime: 20
+cv_threads: -1
+fastmask: 1

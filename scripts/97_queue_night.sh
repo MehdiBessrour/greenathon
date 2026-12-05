@@ -1,5 +1,5 @@
 #!/bin/bash
-# 97_queue_night.sh — file GPU de la nuit (version 5). Toutes les décisions se font sur la VAL :
+# 97_queue_night.sh — file GPU de la nuit (version 6 : le mini-tuning est déjà fait). Toutes les décisions se font sur la VAL :
 #  1) mini-tuning Optuna (13_tune.py : référence par défaut + 12 essais de 10 epochs, objectif VAL)
 #  2) sam2cp_s0 : P3 méthode 2, copier-coller SAM 2 des classes faibles (données : 15_sam2_copypaste.py),
 #     réglages par défaut, 60 epochs, graine 0
@@ -12,7 +12,7 @@
 cd /home/raki/Desktop/grenathon1.0
 PY=work/.venv_cu124/bin/python
 LOG=work/runs/queue.log
-echo "$(date) file de nuit v5 : début (tuning -> sam2cp_s0 -> final -> sam2cp_s1? -> yolo26n_s1?)" >> $LOG
+echo "$(date) file de nuit v6 : début (sam2cp_s0 -> final -> sam2cp_s1? -> yolo26n_s1?)" >> $LOG
 
 lancer () {   # $1 = nom de config (work/configs/$1.yaml)
   mkdir -p work/runs/$1
@@ -40,30 +40,22 @@ t = t + d.timedelta(days=1) if t < n and n.hour >= 12 else t
 print(int((t-n).total_seconds()//60))"
 }
 
-# 1) Mini-tuning (environ 2 h)
-$PY work/scripts/13_tune.py --trials 12 --epochs 10 > work/runs/tune.log 2>&1
-rc=$?; echo "$(date) mini-tuning code=$rc" >> $LOG
+# 1) Mini-tuning : déjà fait (work/runs/tune_summary.json)
 
 # 2) SAM 2 copier-coller (données prêtes ; reconstruites si absentes)
 [ -f work/data/balanced_sam2cp/data.yaml ] || $PY work/scripts/15_sam2_copypaste.py >> $LOG 2>&1
 lancer sam2cp_s0
 
-# 3) Variante de données pour le run final (moyenne VAL des graines)
+# 3) Run final : données sam2cp si sam2cp_s0 bat la moyenne VAL des 3 graines baseline, sinon baseline ;
+#    hyperparamètres du tuning (essai gagnant) si le tuning a gagné plus de 0,01 sur sa référence,
+#    quelle que soit la variante (ce sont des réglages d'optimiseur et d'augmentation, pas liés aux données).
 VAR=$(python3 - 2>>$LOG <<'PYEOF'
-import json, glob, re, statistics, sys
-groups = {"baseline": r"^baseline_s\d+$", "sam2": r"^sam2_s\d+$", "sam2_strict": r"^sam2_strict_s\d+$",
-          "sam2cp": r"^sam2cp_s\d+$"}
-means = {}
-for g, pat in groups.items():
-    v = []
-    for f in glob.glob("work/runs/*/record.json"):
-        if re.match(pat, f.split("/")[-2]):
-            try: v.append(json.load(open(f))["eval"]["val"]["mask_mAP50_95"])
-            except Exception: pass
-    if v: means[g] = statistics.mean(v)
-best = max(means, key=means.get) if means else "baseline"
-print(best)
-print("val moyennes : " + ", ".join("%s=%.4f" % kv for kv in means.items()), file=sys.stderr)
+import json, glob, statistics, sys
+b = [json.load(open(f))["eval"]["val"]["mask_mAP50_95"] for f in sorted(glob.glob("work/runs/baseline_s[0-9]/record.json"))]
+try: cp = json.load(open("work/runs/sam2cp_s0/record.json"))["eval"]["val"]["mask_mAP50_95"]
+except Exception: cp = 0
+print("sam2cp" if cp > statistics.mean(b) else "baseline")
+print("règle run final : sam2cp_s0 val=%.4f vs moyenne baseline=%.4f" % (cp, statistics.mean(b)), file=sys.stderr)
 PYEOF
 )
 echo "$(date) variante retenue pour le run final : $VAR" >> $LOG
@@ -75,17 +67,17 @@ cfg.update(name="final_%s_e120" % var, epochs=120, patience=30)
 try:
     s = json.load(open("work/runs/tune_summary.json"))
     ref, best = s["reference"]["val_mask_mAP50_95"], s["best"]
-    if s.get("variant") == var and best["val_mask_mAP50_95"] > ref + 0.01:
+    if best["val_mask_mAP50_95"] > ref + 0.01:
         cfg.update({k: round(v, 6) for k, v in best["params"].items()})
         cfg["optimizer"] = "SGD"
-        note = "hyperparamètres de l'essai %d (val %.4f > référence %.4f + 0.01)" % (best["trial"], best["val_mask_mAP50_95"], ref)
+        note = "hyperparamètres de l'essai %d du tuning (val %.4f > référence %.4f + 0.01), appliqués à la variante %s" % (
+            best["trial"], best["val_mask_mAP50_95"], ref, var)
     else:
-        note = "réglages par défaut (meilleur essai %d val %.4f, référence %.4f, tuning sur '%s' : gain <= 0.01 ou autre variante)" % (
-            best["trial"], best["val_mask_mAP50_95"], ref, s.get("variant"))
+        note = "réglages par défaut (gain du tuning <= 0.01)"
 except Exception as e:
     note = "réglages par défaut (pas de résultat de tuning : %s)" % e
 with open("work/configs/final_%s_e120.yaml" % var, "w") as f:
-    f.write("# Run final : variante %s (meilleure moyenne VAL), 120 epochs, patience 30\n# Hyperparamètres : %s\n" % (var, note))
+    f.write("# Run final : variante %s, 120 epochs, patience 30\n# Hyperparamètres : %s\n" % (var, note))
     yaml.safe_dump(cfg, f, sort_keys=False, allow_unicode=True)
 print("%s décision run final : %s" % (datetime.datetime.now().strftime("%a %d %b %H:%M:%S"), note))
 PYEOF

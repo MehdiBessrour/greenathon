@@ -44,6 +44,7 @@ rsync -a --delete --exclude "*.pkl" $W/reports/ reports/
 rsync -a --delete --prune-empty-dirs --exclude "smoke/" --exclude "tune_t*/" --include "*/" --include "record.json" --include "args.yaml" \
   --include "results.csv" --include "eval_*.csv" --include "chameleons_predictions.json" --exclude "*" $W/runs/ runs/
 cp $W/runs/queue.log runs/ 2>/dev/null || true
+mkdir -p runs_pi_tuner && cp $W/runs_pi_tuner/pi_tuner_summary.json $W/runs_pi_tuner/pi_tuner.log runs_pi_tuner/ 2>/dev/null || true
 cp $W/runs/tune_summary.json runs/ 2>/dev/null || true
 # poids légers (< 50 Mo) des modèles principaux
 for r in baseline_s0 yolo26n_s0; do
