@@ -49,7 +49,26 @@ ap.add_argument("--idle", type=float, default=20, help="secondes de repos au dé
 ap.add_argument("--out", default=os.path.join(KIT, "resultats"))
 ap.add_argument("--warmup", type=int, default=10, help="inférences de chauffe après chargement/changement de modèle (hors stats)")
 ap.add_argument("--run", default="baseline_s0", help="nom du run entraîné (pour relier la précision dans tuner.html)")
+ap.add_argument("--config", default=os.path.join(KIT, "pi_tuner_best.yaml"),
+                help="réglages d'exécution figés par 16_pi_tuner.py (ignoré si absent ; 'none' pour désactiver)")
 args = ap.parse_args()
+# Réglages d'exécution NCNN (défauts = référence ; remplacés par pi_tuner_best.yaml s'il existe)
+TUNE = {"fp16_arith": 1, "packing": 1, "winograd": 1, "sgemm": 1, "lightmode": 1, "pool": 0, "blocktime": 20, "cv_threads": -1}
+if args.config != "none" and os.path.exists(args.config):
+    for line in open(args.config):
+        line = line.split("#")[0].strip()
+        if ":" not in line:
+            continue
+        k, v = [x.strip() for x in line.split(":", 1)]
+        if k in TUNE:
+            TUNE[k] = int(v)
+        elif k == "threads" and "--threads" not in os.sys.argv:
+            args.threads = int(v)
+        elif k == "model_dir" and "--model" not in os.sys.argv:
+            args.model = os.path.join(KIT, v)
+    print("Réglages figés lus dans", args.config, ":", TUNE, "| threads", args.threads, "| modèle", args.model)
+if TUNE["cv_threads"] >= 0:
+    cv2.setNumThreads(TUNE["cv_threads"])
 
 NC, S = 7, args.imgsz
 NAMES = ["Cardboar", "Fabrics", "Glass", "Metal", "Other", "Plastic", "Wood"]
@@ -153,7 +172,16 @@ class Model:
             self.net = ncnn.Net()
             self.net.opt.num_threads = args.threads
             fp16 = self.fmt != "FP32"
-            self.net.opt.use_fp16_storage = self.net.opt.use_fp16_arithmetic = self.net.opt.use_fp16_packed = fp16
+            self.net.opt.use_fp16_storage = self.net.opt.use_fp16_packed = fp16
+            self.net.opt.use_fp16_arithmetic = fp16 and bool(TUNE["fp16_arith"])
+            self.net.opt.use_packing_layout = bool(TUNE["packing"])
+            self.net.opt.use_winograd_convolution = bool(TUNE["winograd"])
+            self.net.opt.use_sgemm_convolution = bool(TUNE["sgemm"])
+            self.net.opt.lightmode = bool(TUNE["lightmode"])
+            self.net.opt.openmp_blocktime = TUNE["blocktime"]
+            if TUNE["pool"]:
+                self.allocs = (ncnn.UnlockedPoolAllocator(), ncnn.PoolAllocator())   # gardés vivants avec le modèle
+                self.net.opt.blob_allocator, self.net.opt.workspace_allocator = self.allocs
             self.net.load_param(os.path.join(path, "model.ncnn.param"))
             self.net.load_model(os.path.join(path, "model.ncnn.bin"))
             self.backend = "ncnn"
@@ -426,7 +454,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 s = history[-1] if history else {}
                 d = {"capteurs_reels": REAL_PI, "running": st["running"], "phase": st["phase"],
                      "modele": model.name, "format": model.fmt, "backend": model.backend, "imgsz": S,
-                     "threads": args.threads, "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
+                     "threads": args.threads, "reglages": TUNE, "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
                      "idle_w": st["idle_w"], "idle_s": args.idle,
                      "warmup": {"inferences": args.warmup, "duree_ms": st.get("warmup_ms")}, "last": st["last"], "now": s,
                      "score_fps": score_fps(s.get("fps", 0)), "score_p95": score_p95(s.get("p95")),

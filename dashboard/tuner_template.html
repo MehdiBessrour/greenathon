@@ -161,6 +161,18 @@ pre{padding:14px;border-left:3px solid var(--accent)}footer{padding:16px}
 </section>
 
 <section>
+  <h2>4 bis. Tuner Raspberry Pi (BOHB : TPE + Hyperband)</h2>
+  <p class="hint">Optimisation de l'EXÉCUTION sur la Pi (threads, options NCNN, mémoire), sans ré-entraînement. Objectif : latence p95 bout en bout (640x640). Images de VALIDATION uniquement. Chaque essai doit donner des prédictions identiques à la référence, sinon il est rejeté. Les essais mauvais sont arrêtés tôt (20 → 60 → 150 images).</p>
+  <div class="bar"><label for="ptx">Axe horizontal :</label>
+    <select id="ptx"><option value="trial">Essai n°</option><option value="time">Temps écoulé (min)</option></select>
+    <span class="hint" id="ptcounts" style="margin:0"></span></div>
+  <div class="legend" id="ptLegend"></div>
+  <div class="chart" id="ptconv"></div>
+  <div class="chart" id="ptscatter" style="margin-top:12px"></div>
+  <div class="scroll" style="margin-top:12px"><table id="pttab"></table></div>
+</section>
+
+<section>
   <h2>5. Workflow de l'agent</h2>
   <p class="hint">Ce qui est automatique (bleu) et ce qui demande un humain (orange).</p>
   <div class="chart" id="flow"></div>
@@ -504,6 +516,57 @@ function drawPareto() {
   });
 }
 
+/* --- 4 bis. Tuner Pi ------------------------------------------------------------------------------ */
+function drawPiTune() {
+  const P = DATA.pitune, box1 = $("#ptconv"), box2 = $("#ptscatter");
+  box1.innerHTML = ""; box2.innerHTML = "";
+  if (!P || !P.records) { box1.innerHTML = '<div class="empty">Tuner Pi pas encore lancé.</div>'; $("#pttab").innerHTML = ""; $("#ptcounts").textContent = ""; return; }
+  const R = P.records, done = R.filter(r => r.etat === "terminé");
+  const c = P.counts || { "terminés": done.length, "élagués": R.filter(r => /élagué/.test(r.etat)).length, "rejetés": R.filter(r => /rejeté/.test(r.etat)).length };
+  $("#ptcounts").textContent = `${R.length} essais : ${c["terminés"]} terminés, ${c["élagués"]} arrêtés tôt, ${c["rejetés"]} rejetés (prédictions différentes)` + (P.duree_min ? ` · ${P.duree_min} min` : "");
+  const mc = { yolo26n_fp16: "--s-yolo26", yolo11n_fp16: "--s-baseline" };
+  $("#ptLegend").innerHTML = `<span><span class="dot" style="background:var(--s-yolo26)"></span>YOLO26n FP16</span><span><span class="dot" style="background:var(--s-baseline)"></span>YOLO11n FP16</span>` +
+    `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="${css("--text-muted")}" stroke-dasharray="4 3" stroke-width="1.5"/></svg> seuil 150 ms (4 pts)</span>` +
+    (P.best_trial !== undefined ? `<span>★ config choisie : essai ${P.best_trial}</span>` : "");
+  if (!done.length) { box1.innerHTML = '<div class="empty">Aucun essai terminé pour l\'instant.</div>'; return; }
+  // convergence : meilleur p95 jusqu'ici
+  const xk = $("#ptx").value, W = 900, H = 260, m = { l: 56, r: 20, t: 14, b: 40 };
+  const xs_ = done.map(r => xk === "time" ? r.t_wall_s / 60 : r.trial), ys_ = done.map(r => r.p95).concat([150]);
+  const xs = nice(0, Math.max(1, ...xs_), 8), ys = nice(Math.min(...ys_) - 5, Math.max(...ys_) + 5, 5);
+  const X = v => m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r), Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Convergence du tuner Pi" }, box1);
+  axes(svg, W, H, m, xs, ys, xk === "time" ? "Temps écoulé (min)" : "Essai n°", "p95 bout en bout (ms)", 0, 0);
+  el("line", { x1: m.l, x2: W - m.r, y1: Y(150), y2: Y(150), stroke: css("--text-muted"), "stroke-dasharray": "4 3", "stroke-width": 1.5 }, svg);
+  let best = 1e9; const order = done.slice().sort((a, b) => (xk === "time" ? a.t_wall_s - b.t_wall_s : a.trial - b.trial));
+  const path = order.map((r, i) => { const v = Math.min(best, r.p95); const prev = best; best = v; const x = X(xk === "time" ? r.t_wall_s / 60 : r.trial);
+    return (i ? `L${x},${Y(prev)} L` : "M") + x + "," + Y(v); }).join(" ");
+  el("path", { d: path, fill: "none", stroke: css("--accent"), "stroke-width": 2 }, svg);
+  order.forEach(r => { const cx = X(xk === "time" ? r.t_wall_s / 60 : r.trial), cy = Y(r.p95);
+    el("circle", { cx, cy, r: r.trial === P.best_trial ? 7 : 5, fill: css(mc[r.params.model] || "--text-muted"), stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+    const h = el("circle", { cx, cy, r: 13, fill: "transparent" }, svg);
+    h.addEventListener("mousemove", ev => showTip(ev, `<b>Essai ${r.trial}${r.trial === P.best_trial ? " ★" : ""}</b>` +
+      `<div class="row"><span>p95</span><span>${fmt(r.p95, 0)} ms</span></div><div class="row"><span>FPS</span><span>${fmt(r.fps, 2)}</span></div>` +
+      Object.entries(r.params).map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("")));
+    h.addEventListener("mouseleave", hideTip); });
+  // nuage p95 vs J/image
+  const pts = done.filter(r => r.j_img);
+  if (pts.length) {
+    const H2 = 260, xv = pts.map(r => r.p95), yv = pts.map(r => r.j_img);
+    const xs2 = nice(Math.min(...xv) - 5, Math.max(...xv) + 5, 6), ys2 = nice(Math.min(...yv) * 0.95, Math.max(...yv) * 1.05, 5);
+    const X2 = v => m.l + (v - xs2.a) / (xs2.b - xs2.a) * (W - m.l - m.r), Y2 = v => m.t + (1 - (v - ys2.a) / (ys2.b - ys2.a)) * (H2 - m.t - m.b);
+    const s2 = el("svg", { viewBox: `0 0 ${W} ${H2}`, role: "img", "aria-label": "Latence et énergie des essais" }, box2);
+    axes(s2, W, H2, m, xs2, ys2, "p95 bout en bout (ms)", "Énergie nette (J / image)", 0, 2);
+    pts.forEach(r => { el("circle", { cx: X2(r.p95), cy: Y2(r.j_img), r: r.trial === P.best_trial ? 7 : 5, fill: css(mc[r.params.model] || "--text-muted"), stroke: css("--surface-1"), "stroke-width": 2 }, s2);
+      const h = el("circle", { cx: X2(r.p95), cy: Y2(r.j_img), r: 13, fill: "transparent" }, s2);
+      h.addEventListener("mousemove", ev => showTip(ev, `<b>Essai ${r.trial}</b><div class="row"><span>p95</span><span>${fmt(r.p95, 0)} ms</span></div><div class="row"><span>J/image</span><span>${fmt(r.j_img, 3)}</span></div>`));
+      h.addEventListener("mouseleave", hideTip); });
+  }
+  const keys = Object.keys(R[0].params);
+  $("#pttab").innerHTML = "<thead><tr><th class='l'>Essai</th><th class='l'>État</th><th>p95 ms</th><th>FPS</th><th>J/image</th>" + keys.map(k => `<th>${k}</th>`).join("") + "</tr></thead><tbody>" +
+    R.slice().sort((a, b) => (a.p95 ?? 1e9) - (b.p95 ?? 1e9)).map(r => `<tr><td class="l">${r.trial}${r.trial === P.best_trial ? " ★" : ""}</td><td class="l">${r.etat}</td><td>${fmt(r.p95, 0)}</td><td>${fmt(r.fps, 2)}</td><td>${fmt(r.j_img, 3)}</td>` +
+      keys.map(k => `<td>${r.params[k]}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+
 /* --- 5. Workflow -------------------------------------------------------------------------------- */
 function drawFlow() {
   const box = $("#flow"); box.innerHTML = "";
@@ -555,6 +618,7 @@ $("#files").addEventListener("change", async ev => {
   drawAll();
 });
 $("#px").onchange = drawPareto;
+$("#ptx").onchange = drawPiTune;
 $("#theme").onclick = () => {
   const cur = document.documentElement.dataset.theme ||
     (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -565,7 +629,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw
 
 function drawAll() {
   $("#gen").textContent = DATA.generated ? `Données intégrées le ${DATA.generated} · ${RUNS.length} runs · ${PI.length} mesures Pi` : "";
-  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawFlow();
+  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawPiTune(); drawFlow();
 }
 drawAll();
 </script>

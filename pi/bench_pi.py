@@ -45,10 +45,36 @@ ap.add_argument("--pipeline", type=int, default=0,
 ap.add_argument("--qdepth", type=int, default=1, help="profondeur des files du pipeline (1 = latence minimale)")
 ap.add_argument("--fastmask", type=int, default=0,
                 help="1 = masques calculés seulement dans la boîte de chaque objet (au lieu de l'image entière)")
+# Options du moteur NCNN (n'influencent que la VITESSE ; les prédictions sont vérifiées par 16_pi_tuner.py)
+ap.add_argument("--winograd", type=int, default=1, help="convolutions Winograd (NCNN)")
+ap.add_argument("--sgemm", type=int, default=1, help="convolutions SGEMM (NCNN)")
+ap.add_argument("--packing", type=int, default=1, help="disposition mémoire « packing » (NCNN)")
+ap.add_argument("--powersave", type=int, default=0, help="cœurs utilisés : 0 = tous, 1 = petits, 2 = gros (NCNN)")
+ap.add_argument("--blocktime", type=int, default=20, help="attente active OpenMP en ms (NCNN)")
+ap.add_argument("--cv_threads", type=int, default=-1, help="threads OpenCV pour le post-traitement (-1 = défaut)")
+ap.add_argument("--fp16_arith", type=int, default=-1, help="calcul FP16 (-1 = comme --fp16)")
+ap.add_argument("--lightmode", type=int, default=1, help="libère la mémoire intermédiaire (NCNN)")
+ap.add_argument("--pool", type=int, default=0, help="1 = allocateurs « pool » pour blobs et espace de travail (NCNN)")
+# Post-traitement (peut changer la précision : mesurée sur la VAL par 16_pi_tuner.py)
+ap.add_argument("--nms_iou", type=float, default=0.7)
+ap.add_argument("--max_det", type=int, default=100)
+ap.add_argument("--mask_thr", type=float, default=0.5)
+ap.add_argument("--interp", default="linear", choices=["linear", "nearest", "cubic"])
+ap.add_argument("--config", default=None, help="fichier pi_tuner_best.yaml (réglages figés, appliqués avant le reste)")
 ap.add_argument("--save_preds", default=None, help="fichier JSON des prédictions (contrôle de précision)")
 ap.add_argument("--name", default=None)
 ap.add_argument("--out", default=None)
 args = ap.parse_args()
+if args.config and os.path.exists(args.config):
+    # format simple « clé: valeur » (pas besoin de PyYAML sur la Pi)
+    for line in open(args.config):
+        line = line.split("#")[0].strip()
+        if ":" in line:
+            k, v = [x.strip() for x in line.split(":", 1)]
+            if hasattr(args, k) and k not in ("images", "n", "name", "out", "idle", "warmup", "save_preds", "config", "duration"):
+                cur = getattr(args, k)
+                setattr(args, k, type(cur)(v) if cur is not None and not isinstance(cur, bool) else v)
+INTERP = {"linear": cv2.INTER_LINEAR, "nearest": cv2.INTER_NEAREST, "cubic": cv2.INTER_CUBIC}[args.interp]
 
 name = args.name or ("t%d_%s" % (args.threads, "soutenu%ds" % args.duration if args.duration else "n%d" % args.n))
 out = args.out or os.path.join("resultats", name)
@@ -109,8 +135,21 @@ if BACKEND == "ncnn":
     import ncnn
     net = ncnn.Net()
     net.opt.num_threads = args.threads
-    net.opt.use_fp16_storage = net.opt.use_fp16_arithmetic = net.opt.use_fp16_packed = bool(args.fp16)
+    net.opt.use_fp16_storage = net.opt.use_fp16_packed = bool(args.fp16)
+    net.opt.use_fp16_arithmetic = bool(args.fp16) if args.fp16_arith < 0 else bool(args.fp16_arith)
+    net.opt.lightmode = bool(args.lightmode)
+    if args.pool:
+        # les allocateurs doivent rester vivants tant que le réseau existe (références globales)
+        BLOB_ALLOC, WORK_ALLOC = ncnn.UnlockedPoolAllocator(), ncnn.PoolAllocator()
+        net.opt.blob_allocator = BLOB_ALLOC
+        net.opt.workspace_allocator = WORK_ALLOC
     net.opt.use_vulkan_compute = False
+    net.opt.use_winograd_convolution = bool(args.winograd)
+    net.opt.use_sgemm_convolution = bool(args.sgemm)
+    net.opt.use_packing_layout = bool(args.packing)
+    net.opt.openmp_blocktime = args.blocktime
+    if args.powersave:
+        ncnn.set_cpu_powersave(args.powersave)
     net.load_param(os.path.join(args.model, "model.ncnn.param"))
     net.load_model(os.path.join(args.model, "model.ncnn.bin"))
     model_mb = sum(os.path.getsize(os.path.join(args.model, f)) for f in ("model.ncnn.param", "model.ncnn.bin")) / 1e6
@@ -121,6 +160,8 @@ else:
     so.inter_op_num_threads = 1
     sess = ort.InferenceSession(args.model, so, providers=["CPUExecutionProvider"])
     model_mb = os.path.getsize(args.model) / 1e6
+if args.cv_threads >= 0:
+    cv2.setNumThreads(args.cv_threads)
 files = sorted(os.path.join(args.images, f) for f in os.listdir(args.images)
                if f.lower().endswith((".jpg", ".jpeg", ".png")))
 assert files, "aucune image dans " + args.images
@@ -167,15 +208,15 @@ def post(o0, o1):
         return cls, conf, np.zeros((0, 4)), np.zeros((0, 640, 640), bool)
     xywh = pred[:, :4]
     boxes = np.stack([xywh[:, 0] - xywh[:, 2] / 2, xywh[:, 1] - xywh[:, 3] / 2, xywh[:, 2], xywh[:, 3]], 1)
-    idx = cv2.dnn.NMSBoxesBatched(boxes.tolist(), conf.tolist(), cls.tolist(), args.conf, 0.7)
-    idx = np.array(idx).reshape(-1)[:100]
+    idx = cv2.dnn.NMSBoxesBatched(boxes.tolist(), conf.tolist(), cls.tolist(), args.conf, args.nms_iou)
+    idx = np.array(idx).reshape(-1)[:args.max_det]
     coefs, b = pred[idx, 4 + NC:], boxes[idx]
     masks = np.zeros((len(idx), 640, 640), bool)
     if not args.fastmask:
         m = 1 / (1 + np.exp(-(coefs @ protos.reshape(32, -1))))       # sigmoïde, image entière
         m = m.reshape(-1, 160, 160)
         for k in range(len(idx)):
-            full = cv2.resize(m[k], (640, 640), interpolation=cv2.INTER_LINEAR) > 0.5
+            full = cv2.resize(m[k], (640, 640), interpolation=INTERP) > args.mask_thr
             x0, y0 = max(0, int(b[k, 0])), max(0, int(b[k, 1]))
             x1, y1 = int(b[k, 0] + b[k, 2]), int(b[k, 1] + b[k, 3])
             masks[k, y0:y1, x0:x1] = full[y0:y1, x0:x1]
@@ -192,7 +233,7 @@ def post(o0, o1):
             sub = coefs[k] @ protos[:, py0:py1, px0:px1].reshape(32, -1)
             sub = (1 / (1 + np.exp(-sub))).reshape(py1 - py0, px1 - px0).astype(np.float32)
             # même interpolation que l'image entière : on agrandit la zone x4 puis on découpe la boîte
-            big = cv2.resize(sub, ((px1 - px0) * 4, (py1 - py0) * 4), interpolation=cv2.INTER_LINEAR) > 0.5
+            big = cv2.resize(sub, ((px1 - px0) * 4, (py1 - py0) * 4), interpolation=INTERP) > args.mask_thr
             masks[k, y0:y1, x0:x1] = big[y0 - py0 * 4:y1 - py0 * 4, x0 - px0 * 4:x1 - px0 * 4]
     return cls[idx], conf[idx], b, masks
 
@@ -223,7 +264,14 @@ preds = {}
 def keep_pred(path, r):
     if args.save_preds:
         cls, conf, boxes, masks = r
-        preds[os.path.basename(path)] = [(int(c), float(s), np.packbits(m)) for c, s, m in zip(cls, conf, masks)]
+        objs = []
+        for c, s, m in zip(cls, conf, masks):        # masque stocké recadré à sa zone non vide (fichier léger)
+            ys, xs = np.where(m)
+            if len(ys) == 0:
+                continue
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            objs.append((int(c), float(s), (int(y0), int(x0), int(y1), int(x1)), np.packbits(m[y0:y1, x0:x1])))
+        preds[os.path.basename(path)] = objs
 
 
 t_start = time.time()
@@ -314,7 +362,12 @@ for r in rows:
     fps_t[int(r[0] // 10) * 10] = fps_t.get(int(r[0] // 10) * 10, 0) + 1
 bench_samples = [s for s in samples if s[4] == "bench"]
 summary = {
-    "nom": name, "pipeline": bool(args.pipeline), "fastmask": bool(args.fastmask), "backend": BACKEND, "modele": os.path.basename(os.path.normpath(args.model)), "threads": args.threads, "fp16": bool(args.fp16), "images": len(set(files)),
+    "nom": name, "pipeline": bool(args.pipeline), "fastmask": bool(args.fastmask),
+    "options_ncnn": {"winograd": args.winograd, "sgemm": args.sgemm, "packing": args.packing, "fp16": args.fp16,
+                     "powersave": args.powersave, "blocktime": args.blocktime, "cv_threads": args.cv_threads,
+                     "fp16_arith": args.fp16_arith, "lightmode": args.lightmode, "pool": args.pool},
+    "post_traitement": {"conf": args.conf, "nms_iou": args.nms_iou, "max_det": args.max_det,
+                        "mask_thr": args.mask_thr, "interp": args.interp}, "backend": BACKEND, "modele": os.path.basename(os.path.normpath(args.model)), "threads": args.threads, "fp16": bool(args.fp16), "images": len(set(files)),
     "inferences": len(rows), "duree_s": round(t_bench, 1),
     "chauffe": {"inferences": args.warmup, "duree_ms": warmup_ms},
     "taille_modele_Mo": round(model_mb, 2), "ram_rss_Mo": round(rss_mb, 1),

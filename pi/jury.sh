@@ -6,7 +6,11 @@
 # -> chauffe -> 300 images de test à 640x640, 4 threads, masques complets -> tableau + points du barème.
 cd "$(dirname "$0")"
 PY=${PY:-$HOME/grn/venv/bin/python}
-M=${1:-$( [ -d model_final ] && echo model_final || echo model_ncnn_yolo26 )}
+CFG=pi_tuner_best.yaml                       # réglages d'exécution figés par le tuner Pi (16_pi_tuner.py)
+CFG_MODEL=$( [ -f $CFG ] && grep "^model_dir:" $CFG | cut -d: -f2 | tr -d " " )
+M=${1:-$( [ -d model_final ] && echo model_final || echo ${CFG_MODEL:-model_ncnn_yolo26} )}
+CFGARG=$( [ -f $CFG ] && echo "--config $CFG" )
+[ -f $CFG ] && echo "Réglages figés : $CFG ($(grep -v '^#' $CFG | tr '\n' ' '))"
 echo "=== Mesure officielle — $(cat /proc/device-tree/model | tr -d '\0') — modèle $M ==="
 
 # 1) Vérifications
@@ -24,7 +28,7 @@ P=$(pgrep -f "[l]ive/live_server.py")
 
 # 3) Mesure (20 s de repos pour la puissance de base, 20 images de chauffe hors stats, 300 images mesurées)
 NAME=jury_$(date +%H%M%S)
-$PY bench_pi.py --model $M --images images_test --threads 4 --n 300 --idle 20 --warmup 20 --fastmask 1 \
+$PY bench_pi.py --model $M --images images_test --threads 4 --n 300 --idle 20 --warmup 20 --fastmask 1 $CFGARG \
   --name $NAME > /dev/null 2>&1 || { echo "Erreur de mesure"; exit 1; }
 
 # 4) Tableau
@@ -57,4 +61,4 @@ print("Score embarqué (FPS + latence) : %d / 10" % (pf + pl))
 print("Détails : %s" % sys.argv[1])
 EOF
 echo
-echo "Relancer la démo en direct :  setsid nohup $PY live/live_server.py --model $M --threads 4 > resultats/live_server.log 2>&1 &"
+echo "Relancer la démo en direct :  setsid nohup $PY live/live_server.py --model $M > resultats/live_server.log 2>&1 &"

@@ -28,3 +28,4 @@ Sat Dec  5 10:01:07 PM CET 2026 eval sam2_strict_s0 test code=0
 Sat Dec  5 10:01:24 PM CET 2026 export COCO sam2_strict_s0 code=0
 Sat Dec  5 10:03:36 PM CET 2026 file de nuit (night4) arrêtée volontairement pendant l'essai 0 du tuning : ajout de la méthode SAM 2 copier-coller avant le run final
 Sat Dec  5 10:05:02 PM CET 2026 file de nuit v5 : début (tuning -> sam2cp_s0 -> final -> sam2cp_s1? -> yolo26n_s1?)
+Sun Dec  6 12:03:46 AM CET 2026 mini-tuning code=0
