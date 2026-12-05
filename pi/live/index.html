@@ -40,6 +40,31 @@ canvas { width: 100%; height: 150px; display: block; }
 .lg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 .det { font-size: 13px; color: var(--tx2); margin-top: 6px; }
 footer { text-align: center; color: var(--mut); font-size: 12px; padding: 10px; }
+/* Littoral : présentation du tableau de bord embarqué. */
+:root{--bg:#f7f5ef;--card:#fffefa;--bd:#cddbd5;--tx:#083d3c;--tx2:#365854;--mut:#536e68;--grid:#dce5df;--c1:#007f72;--c2:#cc664a}
+:root[data-theme=dark]{--bg:#092426;--card:#113536;--bd:#375953;--tx:#eff9f5;--tx2:#c9ded8;--mut:#acc5bd;--grid:#35514c;--c1:#56d4b8;--c2:#ff9b80}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#092426;--card:#113536;--bd:#375953;--tx:#eff9f5;--tx2:#c9ded8;--mut:#acc5bd;--grid:#35514c;--c1:#56d4b8;--c2:#ff9b80}}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+header{max-width:none;background:#054647;color:white;border-bottom:4px solid #79cbb4;padding:20px max(18px,calc((100vw - 1390px)/2));gap:14px}
+h1{font-size:clamp(20px,2vw,32px);line-height:1.15;letter-spacing:-.035em}
+button,select{border-radius:9px;padding:8px 12px;font-weight:600}button.main{background:#007c70;border-color:#62bbac}
+main{max-width:1430px;padding:0 clamp(12px,2vw,24px) 24px}
+.info{padding:12px 0;margin:0;font-variant-numeric:tabular-nums}
+.card,.tile{border-radius:15px;box-shadow:0 2px 8px #093d3909;padding:15px}
+.card h2{font-size:17px;letter-spacing:-.025em;margin-bottom:10px}
+.tile .k{font-size:13px;font-weight:600}.tile .v{font-size:clamp(23px,2vw,32px);letter-spacing:-.04em}
+.tile:first-child,.tile:nth-child(2){background:color-mix(in srgb,var(--c1) 8%,var(--card));border-top:3px solid var(--c1)}
+#frame{border-radius:10px;background:#133b3d}.det{overflow-wrap:anywhere}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+@media(min-width:980px){
+ main{display:grid;grid-template-columns:minmax(350px,.85fr) minmax(0,1.15fr);gap:12px 16px;align-items:stretch}
+ .warn,.info,.charts{grid-column:1/-1}.info{padding-bottom:0}
+ .grid{display:contents}.grid>.card{grid-column:1;grid-row:3}
+ .tiles{grid-column:2;grid-row:3;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+ .charts{grid-row:4}.warn{grid-row:1}.info{grid-row:2}
+}
+@media(max-width:979px){main{display:flex;flex-direction:column;gap:10px}.grid{display:contents}.grid>.card{order:1}.tiles{order:2}.charts{order:3}}
+
 </style>
 </head>
 <body>
