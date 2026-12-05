@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -64,6 +64,33 @@ main{max-width:1430px;padding:0 clamp(12px,2vw,24px) 24px}
  .charts{grid-row:4}.warn{grid-row:1}.info{grid-row:2}
 }
 @media(max-width:979px){main{display:flex;flex-direction:column;gap:10px}.grid{display:contents}.grid>.card{order:1}.tiles{order:2}.charts{order:3}}
+
+@media (min-width:1000px) and (min-height:570px){
+ body{height:100dvh;display:flex;flex-direction:column}
+ header{display:grid;justify-items:center;gap:5px;padding:8px 12px;border-bottom-width:3px}
+ h1{font-size:clamp(16px,1.35vw,22px);font-weight:650}.ctl{justify-content:center}
+ button,select{padding:5px 12px}
+ main{width:100%;max-width:1900px;min-height:0;flex:1;margin:0 auto;padding:0 12px 5px;display:grid;grid-template-columns:minmax(238px,24fr) minmax(0,46fr) minmax(250px,30fr);grid-template-rows:auto auto minmax(0,1fr);gap:5px 10px}
+ .warn{margin:2px 0}.info{align-self:center;padding:3px 0;font-size:12px}
+ .tiles{grid-row:3;grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:5px}
+ .tile{padding:clamp(3px,.65vh,9px) 9px;border-radius:9px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+ .tile:last-child{grid-column:span 2}.tile .k,.tile .s,.score{font-size:clamp(10px,.86vw,13px);line-height:1.16}
+ .tile .v{font-size:clamp(18px,2.9vh,30px);line-height:1.12;margin:2px 0}.score{margin:0}
+ .grid{display:contents}.grid>.card{grid-row:3;grid-column:2;display:flex;flex-direction:column;min-height:0;min-width:0}
+ .card{padding:clamp(7px,.75vw,13px);border-radius:12px}.card h2{font-size:clamp(13px,1vw,17px);margin:0 0 4px}
+ #frame{min-height:0;flex:1;height:0;aspect-ratio:auto;background:var(--bg);object-fit:contain}
+ .det{font-size:12px}.charts{grid-row:3;grid-column:3;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:5px}
+ .charts .card{min-height:0;display:flex;flex-direction:column}.lg{font-size:11px;margin:0;gap:3px 9px}
+ canvas{height:0;min-height:0;flex:1}footer{padding:2px 8px;font-size:10px}
+}
+
+:root[data-theme=dark]{color-scheme:dark;--bg:#1f1f21;--card:#262628;--bd:#414145;--tx:#f2f2f3;--tx2:#d4d4d7;--mut:#b2b2b7;--grid:#38383c;--c1:#2196f3;--c2:#ff655e;--ok-bg:#253d31;--ok:#9bdeb2;--mid-bg:#423727;--mid:#f6cf88}
+:root[data-theme=light]{--bg:#f2f3f5;--card:#fff;--bd:#ced1d5;--tx:#222428;--tx2:#494c52;--mut:#61636b;--grid:#dedfe2;--c1:#106dbc;--c2:#bc423c}
+header{width:100%;background:#1e1e20;border-bottom:1px solid #424246;color:#fafafa}
+button,select{border-radius:5px}button.main{background:#126db4;border-color:#2196f3;color:white}
+:root[data-theme=dark] .ctl :is(button:not(.main),select){background:#414145;color:#f1f1f3;border-color:#505055}
+.card,.tile{border-radius:6px;box-shadow:none}.card h2{background:color-mix(in srgb,var(--tx) 6%,var(--card));padding:4px 8px;border-radius:3px}
+.tile:first-child,.tile:nth-child(2){background:var(--card);border-top-color:var(--c1)}
 
 </style>
 </head>
