@@ -77,6 +77,27 @@ tr:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
 pre { background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px; }
 footer { color: var(--text-muted); font-size: 12px; text-align: center; padding: 10px; }
+/* Palette littorale, autonome pour la démonstration sur Pi. */
+:root {--surface-0:#f7f5ef;--surface-1:#fffefa;--border:#d3ded8;--text-primary:#073c3c;--text-secondary:#345854;--text-muted:#536e69;--accent:#007c70;--grid:#dee8e2;--axis:#708981;--s-sam2:#be573c;--good-bg:#d9f2e8;--good-fg:#075d49}
+:root[data-theme="dark"] {--surface-0:#092325;--surface-1:#103234;--border:#365551;--text-primary:#eff8f4;--text-secondary:#cce1d9;--text-muted:#a9c4bb;--accent:#53d3b7;--grid:#314e4a;--axis:#9ebdb2}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface-0:#092325;--surface-1:#103234;--border:#365551;--text-primary:#eff8f4;--text-secondary:#cce1d9;--text-muted:#a9c4bb;--accent:#53d3b7;--grid:#314e4a;--axis:#9ebdb2}}
+body{font-family:Inter,"Segoe UI",sans-serif;line-height:1.5}
+header{max-width:none;color:#fff;background:linear-gradient(105deg,#023d40,#045550);padding:28px max(22px,calc((100% - 1440px)/2 + 24px)) 24px;border-bottom:4px solid #79cdb4}
+h1{font-weight:650;font-size:clamp(24px,3vw,42px);letter-spacing:-.04em;line-height:1.18;margin:0 0 12px}
+header .sub{color:#d9ece6;max-width:108ch}#gen{font-size:12px;color:#b4d8c9;margin-top:9px}
+main{max-width:1440px;padding:0 clamp(12px,2vw,24px) 40px}
+section{border-radius:16px;padding:clamp(14px,2vw,24px);margin:18px 0;box-shadow:0 3px 12px #073c3c08}
+section:first-child{padding-block:14px}section:first-child .bar{margin:0}
+h2{font-size:clamp(19px,2vw,27px);letter-spacing:-.035em;line-height:1.25;margin-bottom:8px}
+.hint{font-size:13px;line-height:1.55}.bar{gap:10px}
+button,select,label.btn{border-radius:9px;padding:8px 13px;font-weight:600}button.primary,label.btn{background:#00796e;color:white;border-color:#00685d}
+button:hover,label.btn:hover{filter:brightness(.95)}
+input{accent-color:var(--accent)}
+.scroll{border:1px solid var(--border);border-radius:10px}th,td{font-variant-numeric:tabular-nums;padding:8px 10px}th{background:color-mix(in srgb,var(--accent) 10%,var(--surface-1));color:var(--text-primary)}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--accent) 3%,var(--surface-1))}
+.legend label{padding:4px 9px;border:1px solid var(--border);border-radius:20px}.legend{gap:6px}
+pre{padding:14px;border-left:3px solid var(--accent)}footer{padding:16px}
+
 </style>
 </head>
 <body>
