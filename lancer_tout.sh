@@ -6,7 +6,7 @@
 #
 # Utilisation :
 #   bash lancer_tout.sh           TOUT : mesure officielle sur la Pi (jury.sh), puis démo + tableau de bord + Live Monitor
-#   bash lancer_tout.sh --demo    seulement démarrer (sans mesure officielle ; relançable sans doublon)
+#   bash lancer_tout.sh --sans-mesure   seulement démarrer (sans mesure officielle ; relançable sans doublon)
 #   bash lancer_tout.sh --stop    tout arrêter : démo sur la Pi + Lab API et n8n sur le PC
 #   bash lancer_tout.sh --jury    mesure officielle sur la Pi (jury.sh arrête la démo), puis relance la démo
 #   bash lancer_tout.sh --etat    état rapide
@@ -81,7 +81,7 @@ case "$1" in
 esac
 
 MESURE=1
-[ "$1" = "--demo" ] && MESURE=0
+{ [ "$1" = "--sans-mesure" ] || [ "$1" = "--demo" ]; } && MESURE=0
 
 echo "=== 1) PC : Lab API + n8n ==="
 if repond http://127.0.0.1:8787/api/status && repond http://127.0.0.1:5678/; then

@@ -17,7 +17,7 @@ sur images de drone, avec déploiement temps réel sur **Raspberry Pi 5**.
 
 ```bash
 bash lancer_tout.sh          # TOUT : mesure officielle (jury.sh) puis Lab API + n8n, démo p20, tableau de bord et Live Monitor
-bash lancer_tout.sh --demo   # tout sauf la mesure officielle
+bash lancer_tout.sh --sans-mesure   # tout sauf la mesure officielle
 bash lancer_tout.sh --stop   # tout arrêter
 bash lancer_tout.sh --jury   # mesure officielle sur la Pi (après redémarrage de la Pi), puis relance la démo
 bash lancer_tout.sh --etat   # état : adresses, température, modèle actif

@@ -589,6 +589,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             filename, content_type = assets[u.path]
             with open(os.path.join(HERE, filename), "rb") as f:
                 return self.send(f.read(), content_type)
+        if u.path == "/api/jury":                            # bouton « Mesure officielle (jury) »
+            import subprocess
+            subprocess.Popen(["bash", os.path.join(KIT, "jury_bouton.sh")], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+            return self.send(b'{"ok":true}', "application/json")
+        if u.path == "/jury_result.json":
+            pj = os.path.join(KIT, "resultats", "jury_bouton.json")
+            body = open(pj, "rb").read() if os.path.exists(pj) else b'{"etat":"aucune"}'
+            return self.send(body, "application/json")
         if u.path == "/trajectory.json":                     # trajectoire complète + infos du panorama (fond de la vue 3D)
             meta = {k: v for k, v in (TRAJ or {}).items()}
             meta["video"] = os.path.basename(args.video) if VIDEO_OK else None
