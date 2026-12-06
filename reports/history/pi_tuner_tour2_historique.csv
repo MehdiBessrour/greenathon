@@ -1,0 +1,35 @@
+essai,etat,fps,iou_ref,j_img,p95_ms,param_affinity,param_bf16,param_blocktime,param_cv_threads,param_fp16_arith,param_lightmode,param_local_pool,param_model,param_omp_wait,param_packing,param_pool,param_powersave,param_sgemm,param_threads,param_vulkan,param_winograd,t_wall_s,temp_max,tour,w_net
+7,terminé,10.79,0.997,0.432,95.0,tous,0,20,-1,1,1,1,yolo26n_fp16,defaut,1,0,0,0,4,0,0,73,77.4,2,4.66
+8,arrêté au tri (30 images),0.45,0.9972,,2235.4,c123,0,20,1,1,1,1,yolo26n_fp16,active,1,0,0,0,1,1,0,,,2,
+9,arrêté au tri (30 images),0.75,0.9971,,1336.6,tous,0,1,-1,0,1,1,yolo26n_fp16,defaut,1,1,0,1,1,0,0,,,2,
+10,arrêté au tri (30 images),0.97,0.9969,,1028.7,c123,0,20,0,1,0,1,yolo26n_fp16,defaut,0,0,2,0,2,0,0,,,2,
+11,terminé,10.88,0.997,0.421,94.5,tous,1,20,-1,1,1,1,yolo26n_fp16,defaut,1,0,2,0,4,0,0,308,77.9,2,4.58
+12,arrêté au tri (30 images),1.82,0.9969,,563.3,tous,1,20,1,1,1,1,yolo26n_fp16,active,0,1,2,0,4,0,0,,,2,
+13,terminé,10.6,0.997,0.376,99.2,c123,1,5,1,1,1,1,yolo26n_fp16,defaut,1,0,2,0,4,0,0,364,76.3,2,3.99
+14,arrêté au tri (30 images),8.99,0.997,,110.2,c123,1,1,0,1,1,1,yolo26n_fp16,defaut,1,0,2,0,3,0,0,,,2,
+15,arrêté au tri (30 images),2.56,0.9971,,406.6,c123,1,5,1,0,1,1,yolo26n_fp16,defaut,1,1,2,0,4,0,0,,,2,
+16,arrêté au tri (30 images),7.94,0.9998,,143.0,c123,1,5,1,1,0,1,yolo26n_fp16,defaut,1,0,2,0,4,0,1,,,2,
+17,arrêté au tri (30 images),8.79,0.997,,113.3,c123,0,5,1,1,1,1,yolo26n_fp16,passive,1,0,2,0,3,0,0,,,2,
+18,arrêté au tri (30 images),0.45,0.9972,,2231.4,tous,1,20,-1,1,1,1,yolo26n_fp16,passive,1,0,2,0,4,1,0,,,2,
+19,arrêté au tri (30 images),1.8,0.9974,,575.8,tous,1,20,-1,1,1,1,yolo11n_fp16,defaut,0,0,2,0,4,0,0,,,2,
+20,arrêté au tri (30 images),8.92,0.997,,115.8,tous,1,20,2,1,1,1,yolo26n_fp16,defaut,1,0,2,0,3,0,0,,,2,
+21,arrêté au tri (30 images),8.63,0.9976,,118.4,c123,1,0,1,1,1,1,yolo11n_fp16,defaut,1,0,0,0,3,0,0,,,2,
+22,terminé,10.29,0.9976,0.445,104.0,c123,1,5,1,1,1,1,yolo11n_fp16,active,1,0,2,0,4,0,0,572,77.9,2,4.58
+23,arrêté au tri (30 images),0.45,0.9972,,2237.3,tous,0,20,-1,1,1,1,yolo26n_fp16,defaut,0,0,0,0,3,1,0,,,2,
+24,arrêté au tri (30 images),2.58,0.9971,,411.9,tous,1,20,-1,0,1,1,yolo26n_fp16,defaut,1,0,2,0,4,0,0,,,2,
+25,arrêté au tri (30 images),7.82,0.9998,,129.2,tous,1,0,-1,1,0,1,yolo26n_fp16,defaut,1,1,2,0,3,0,1,,,2,
+26,arrêté au tri (30 images),0.45,0.9972,,2245.0,tous,1,5,0,1,1,1,yolo26n_fp16,defaut,1,0,0,0,4,1,0,,,2,
+27,arrêté au tri (30 images),1.77,0.9971,,566.8,tous,1,1,-1,0,0,1,yolo26n_fp16,defaut,1,0,2,0,3,0,0,,,2,
+28,terminé,10.61,0.997,0.398,97.6,c123,0,5,0,1,1,1,yolo26n_fp16,defaut,1,0,2,0,4,0,0,840,76.8,2,4.22
+29,arrêté au tri (30 images),7.65,0.997,,131.4,c123,1,5,0,1,1,1,yolo26n_fp16,passive,1,0,2,0,2,0,0,,,2,
+30,terminé,10.59,0.997,0.42,96.9,c123,0,0,0,1,1,1,yolo26n_fp16,defaut,1,0,2,0,4,0,0,881,78.5,2,4.45
+31,terminé,10.57,0.9969,0.368,97.7,c123,0,5,0,1,1,1,yolo26n_fp16,defaut,1,1,2,1,4,0,0,915,76.8,2,3.89
+32,terminé,10.25,0.9969,0.389,106.9,c123,0,5,0,1,1,1,yolo26n_fp16,defaut,1,1,2,1,4,0,0,946,77.4,2,3.98
+33,arrêté au tri (30 images),1.81,0.9969,,576.1,c123,1,5,1,1,1,1,yolo26n_fp16,defaut,0,0,2,0,4,0,0,,,2,
+34,arrêté au tri (30 images),9.12,0.9969,,109.2,c123,0,5,-1,1,1,1,yolo26n_fp16,defaut,1,0,2,1,3,0,0,,,2,
+35,arrêté au tri (30 images),9.21,0.9969,,107.7,c123,0,20,0,1,1,1,yolo26n_fp16,defaut,1,1,2,1,3,0,0,,,2,
+36,arrêté au tri (30 images),9.28,0.997,,134.9,tous,1,5,-1,1,0,1,yolo26n_fp16,defaut,1,1,2,0,4,0,0,,,2,
+t31,course finale (médiane),10.370000000000001,,0.447,106.1,,,,,,,,,,,,,,,,,,78.5,2,4.63
+t13,course finale (médiane),10.57,,0.4065,98.69999999999999,,,,,,,,,,,,,,,,,,79.0,2,4.295
+t28,course finale (médiane),10.58,,0.4465,97.0,,,,,,,,,,,,,,,,,,79.6,2,4.725
+actuelle,course finale (médiane),10.885,,0.423,94.5,,,,,,,,,,,,,,,,,,79.6,2,4.6

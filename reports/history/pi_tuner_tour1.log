@@ -1,0 +1,52 @@
+23:55:09 Démo en direct : absente
+23:55:16 Référence des prédictions : yolo26n_fp16 38 objets sur 20 images
+23:55:23 Référence des prédictions : yolo11n_fp16 38 objets sur 20 images
+23:55:23 Début : TPE (multivarié) + Hyperband, 40 essais max ou 40 min
+23:56:17 essai  0 terminé : p95 167 ms | FPS 6.45 | 0.549 J | yolo26n_fp16 t4 {'model': 'yolo26n_fp16', 'threads': 4, 'fp16_arith': 1, 'packing': 1, 'winograd': 1, 'sgemm': 1, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': -1}
+23:56:24 essai  1 élagué à  20 images : p95 172 ms | yolo26n_fp16 t3
+23:56:44 essai  2 élagué à  60 images : p95 165 ms | yolo26n_fp16 t4
+00:01:21 essai  3 terminé : p95 1054 ms | FPS 0.95 | 3.280 J | yolo11n_fp16 t3 {'model': 'yolo11n_fp16', 'threads': 3, 'fp16_arith': 0, 'packing': 0, 'winograd': 1, 'sgemm': 1, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': 1}
+00:05:49 essai  4 élagué à  60 images : p95 2767 ms | yolo11n_fp16 t1
+00:06:56 essai  5 terminé : p95 213 ms | FPS 4.74 | 0.388 J | yolo11n_fp16 t1 {'model': 'yolo11n_fp16', 'threads': 1, 'fp16_arith': 1, 'packing': 1, 'winograd': 1, 'sgemm': 1, 'lightmode': 1, 'pool': 1, 'blocktime': 50, 'cv_threads': 2}
+00:07:05 essai  6 élagué à  20 images : p95 232 ms | yolo26n_fp16 t1
+00:07:26 essai  7 élagué à  20 images : p95 613 ms | yolo11n_fp16 t3
+00:07:52 essai  8 élagué à  60 images : p95 221 ms | yolo26n_fp16 t2
+00:08:01 essai  9 élagué à  20 images : p95 194 ms | yolo11n_fp16 t2
+00:08:44 essai 10 élagué à  20 images : p95 1367 ms | yolo26n_fp16 t2
+00:08:52 essai 11 élagué à  20 images : p95 168 ms | yolo11n_fp16 t3
+00:09:22 essai 12 élagué à  60 images : p95 276 ms | yolo26n_fp16 t1
+00:10:08 essai 13 élagué à  20 images : p95 1430 ms | yolo11n_fp16 t1
+00:10:18 essai 14 élagué à  20 images : p95 234 ms | yolo11n_fp16 t1
+00:11:02 essai 15 élagué à  60 images : p95 423 ms | yolo11n_fp16 t4
+00:11:47 essai 16 terminé : p95 137 ms | FPS 8.16 | 0.476 J | yolo26n_fp16 t4 {'model': 'yolo26n_fp16', 'threads': 4, 'fp16_arith': 1, 'packing': 1, 'winograd': 0, 'sgemm': 0, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': -1}
+00:12:04 essai 17 élagué à  60 images : p95 139 ms | yolo26n_fp16 t4
+00:12:22 essai 18 élagué à  60 images : p95 139 ms | yolo26n_fp16 t3
+00:12:30 essai 19 élagué à  20 images : p95 172 ms | yolo26n_fp16 t4
+00:12:38 essai 20 élagué à  20 images : p95 163 ms | yolo26n_fp16 t3
+00:12:55 essai 21 élagué à  60 images : p95 142 ms | yolo26n_fp16 t4
+00:13:53 essai 22 terminé : p95 169 ms | FPS 6.08 | 0.397 J | yolo26n_fp16 t2 {'model': 'yolo26n_fp16', 'threads': 2, 'fp16_arith': 1, 'packing': 1, 'winograd': 1, 'sgemm': 0, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': -1}
+00:14:49 essai 23 terminé : p95 168 ms | FPS 6.08 | 0.451 J | yolo26n_fp16 t2 {'model': 'yolo26n_fp16', 'threads': 2, 'fp16_arith': 1, 'packing': 1, 'winograd': 1, 'sgemm': 0, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': -1}
+00:16:08 essai 24 élagué à  60 images : p95 781 ms | yolo26n_fp16 t3
+00:16:15 essai 25 élagué à  20 images : p95 172 ms | yolo26n_fp16 t4
+00:16:30 essai 26 élagué à  20 images : p95 417 ms | yolo26n_fp16 t4
+00:16:38 essai 27 élagué à  20 images : p95 181 ms | yolo26n_fp16 t4
+00:17:37 essai 28 élagué à  60 images : p95 599 ms | yolo26n_fp16 t4
+00:17:45 essai 29 élagué à  20 images : p95 163 ms | yolo26n_fp16 t3
+00:17:52 essai 30 élagué à  20 images : p95 168 ms | yolo26n_fp16 t2
+00:19:04 essai 31 élagué à  60 images : p95 705 ms | yolo26n_fp16 t2
+00:19:23 essai 32 élagué à  60 images : p95 155 ms | yolo26n_fp16 t2
+00:19:45 essai 33 élagué à  60 images : p95 166 ms | yolo26n_fp16 t3
+00:20:05 essai 34 élagué à  60 images : p95 162 ms | yolo26n_fp16 t4
+00:21:01 essai 35 terminé : p95 168 ms | FPS 6.06 | 0.465 J | yolo26n_fp16 t2 {'model': 'yolo26n_fp16', 'threads': 2, 'fp16_arith': 1, 'packing': 1, 'winograd': 1, 'sgemm': 0, 'lightmode': 1, 'pool': 0, 'blocktime': 0, 'cv_threads': 2}
+00:21:46 essai 36 élagué à  60 images : p95 431 ms | yolo26n_fp16 t4
+00:21:53 essai 37 élagué à  20 images : p95 166 ms | yolo26n_fp16 t2
+00:22:19 essai 38 élagué à  60 images : p95 223 ms | yolo11n_fp16 t1
+00:22:38 essai 39 élagué à  60 images : p95 158 ms | yolo26n_fp16 t2
+00:23:16 course : essai 16 passage 0 : FPS 8.09 p95 142 ms 0.541 J
+00:24:00 course : essai 0 passage 0 : FPS 6.46 p95 168 ms 0.590 J
+00:24:45 course : essai 23 passage 0 : FPS 6.09 p95 169 ms 0.454 J
+00:25:31 course : essai 23 passage 1 : FPS 6.08 p95 168 ms 0.463 J
+00:26:14 course : essai 0 passage 1 : FPS 6.48 p95 164 ms 0.568 J
+00:26:52 course : essai 16 passage 1 : FPS 8.14 p95 139 ms 0.553 J
+00:26:52 CHOIX : essai 16 {'model': 'yolo26n_fp16', 'threads': 4, 'fp16_arith': 1, 'packing': 1, 'winograd': 0, 'sgemm': 0, 'lightmode': 1, 'pool': 0, 'blocktime': 20, 'cv_threads': -1} | course : p95 140 ms, FPS 8.12, 0.547 J -> 8/10 pts
+00:26:53 Fini : 7 terminés, 33 élagués, 0 rejetés, en 32 min

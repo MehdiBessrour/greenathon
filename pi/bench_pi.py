@@ -64,6 +64,7 @@ ap.add_argument("--max_det", type=int, default=100)
 ap.add_argument("--mask_thr", type=float, default=0.5)
 ap.add_argument("--interp", default="linear", choices=["linear", "nearest", "cubic"])
 ap.add_argument("--config", default=None, help="fichier pi_tuner_best.yaml (réglages figés, appliqués avant le reste)")
+ap.add_argument("--offset", type=int, default=0, help="commencer à la i-ème image (instances différentes pour le tuner tour 3)")
 ap.add_argument("--save_preds", default=None, help="fichier JSON des prédictions (contrôle de précision)")
 ap.add_argument("--name", default=None)
 ap.add_argument("--out", default=None)
@@ -172,6 +173,7 @@ if args.cv_threads >= 0:
     cv2.setNumThreads(args.cv_threads)
 files = sorted(os.path.join(args.images, f) for f in os.listdir(args.images)
                if f.lower().endswith((".jpg", ".jpeg", ".png")))
+files = files[args.offset % len(files):] + files[:args.offset % len(files)] if files else files
 assert files, "aucune image dans " + args.images
 
 

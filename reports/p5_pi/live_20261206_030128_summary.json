@@ -1,0 +1,45 @@
+{
+  "nom": "live_20261206_030128",
+  "run": "final_sam2cp_e120",
+  "source": "live_server.py",
+  "capteurs": "réels (Pi 5)",
+  "backend": "ncnn",
+  "modele": "model_final",
+  "format": "ncnn_fp16",
+  "precision_format": "FP16",
+  "imgsz": 640,
+  "threads": 4,
+  "inferences": 4044,
+  "duree_s": 1079.0,
+  "chauffe": {
+    "inferences": 10,
+    "duree_ms": 993.5
+  },
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 128.1,
+  "latence_reseau_ms": {
+    "moyenne": 91.1,
+    "p50": 89.0,
+    "p95": 101.5
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 98.1,
+    "p50": 96.0,
+    "p95": 108.6
+  },
+  "fps_bout_en_bout": 3.75,
+  "puissance_W": {
+    "repos": 2.506,
+    "bench": 6.982,
+    "nette": 4.476,
+    "source": "PMIC Pi 5"
+  },
+  "energie_J_par_image_nette": 1.194,
+  "fps_par_watt_net": 0.84,
+  "temperature_max_c": 57.6,
+  "throttled_vus": [
+    "0x80000"
+  ],
+  "score_fps": 2,
+  "score_p95": 4
+}

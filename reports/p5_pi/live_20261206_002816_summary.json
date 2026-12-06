@@ -10,7 +10,7 @@
   "imgsz": 640,
   "threads": 4,
   "inferences": 32485,
-  "duree_s": 4328.8,
+  "duree_s": 4338.9,
   "chauffe": {
     "inferences": 10,
     "duree_ms": 1282.8
@@ -27,14 +27,14 @@
     "p50": 123.0,
     "p95": 148.9
   },
-  "fps_bout_en_bout": 7.5,
+  "fps_bout_en_bout": 7.49,
   "puissance_W": {
     "repos": 2.42,
     "bench": 6.263,
     "nette": 3.843,
     "source": "PMIC Pi 5"
   },
-  "energie_J_par_image_nette": 0.512,
+  "energie_J_par_image_nette": 0.513,
   "fps_par_watt_net": 1.95,
   "temperature_max_c": 76.8,
   "throttled_vus": [
