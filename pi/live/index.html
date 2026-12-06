@@ -40,7 +40,7 @@ canvas { width: 100%; height: 150px; display: block; }
 .lg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
 .det { font-size: 13px; color: var(--tx2); margin-top: 6px; }
 footer { text-align: center; color: var(--mut); font-size: 12px; padding: 10px; }
-/* Littoral : prÃ©sentation du tableau de bord embarquÃ©. */
+/* Littoral : présentation du tableau de bord embarqué. */
 :root{--bg:#f7f5ef;--card:#fffefa;--bd:#cddbd5;--tx:#083d3c;--tx2:#365854;--mut:#536e68;--grid:#dce5df;--c1:#007f72;--c2:#cc664a}
 :root[data-theme=dark]{--bg:#092426;--card:#113536;--bd:#375953;--tx:#eff9f5;--tx2:#c9ded8;--mut:#acc5bd;--grid:#35514c;--c1:#56d4b8;--c2:#ff9b80}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#092426;--card:#113536;--bd:#375953;--tx:#eff9f5;--tx2:#c9ded8;--mut:#acc5bd;--grid:#35514c;--c1:#56d4b8;--c2:#ff9b80}}
@@ -97,62 +97,63 @@ button,select{border-radius:5px}button.main{background:#126db4;border-color:#219
 </head>
 <body>
 <header>
-  <h1>Raspberry Pi 5 â€” segmentation des dÃ©chets en direct</h1>
+  <h1>Raspberry Pi 5 — segmentation des déchets en direct</h1>
   <div class="ctl">
     <button id="toggle" class="main" type="button">Pause</button>
-    <select id="models" aria-label="ModÃ¨le"></select>
+    <select id="models" aria-label="Modèle"></select>
     <button id="theme" type="button">Clair / sombre</button>
-    <a id="sum" href="summary.json" download="summary.json"><button type="button">RÃ©sumÃ© JSON</button></a>
+    <a id="sum" href="summary.json" download="summary.json"><button type="button">Résumé JSON</button></a>
     <a class="monitor" href="/simulation">Live Monitor</a>
   </div>
 </header>
 <main>
-  <div class="warn" id="fake">CAPTEURS SIMULÃ‰S : ce n'est pas une Raspberry Pi (test sur PC). Puissance, tempÃ©rature et bridage sont FAUX.</div>
-  <p class="info" id="info">Connexionâ€¦</p>
+  <div class="warn" id="fake">CAPTEURS SIMULÉS : ce n'est pas une Raspberry Pi (test sur PC). Puissance, température et bridage sont FAUX.</div>
+  <div class="warn" id="simoff" style="display:none">SEGMENTATION EN DIRECT COUPÉE : le Live Monitor (simulation drone) utilise la Pi. Une seule inférence à la fois ; elle reprend automatiquement quand le Live Monitor est fermé.</div>
+  <p class="info" id="info">Connexion…</p>
 
   <div class="tiles">
-    <div class="tile"><div class="k">FPS (5 derniÃ¨res s)</div><div class="v" id="t_fps">â€“</div><div id="sc_fps"></div></div>
-    <div class="tile"><div class="k">Latence p95 bout en bout</div><div class="v" id="t_p95">â€“</div><div class="s" id="t_p95c"></div><div id="sc_p95"></div></div>
-    <div class="tile"><div class="k">Latence p50 bout en bout</div><div class="v" id="t_p50">â€“</div><div class="s" id="t_p50c"></div></div>
-    <div class="tile"><div class="k">RÃ©seau seul p50</div><div class="v" id="t_net">â€“</div><div class="s">sans lecture ni NMS ni masques</div></div>
-    <div class="tile"><div class="k">Puissance nette</div><div class="v" id="t_w">â€“</div><div class="s" id="t_wt"></div></div>
-    <div class="tile"><div class="k">Ã‰nergie par image</div><div class="v" id="t_j">â€“</div><div class="s">puissance nette / FPS</div></div>
-    <div class="tile"><div class="k">TempÃ©rature SoC</div><div class="v" id="t_temp">â€“</div><div class="s" id="t_mhz"></div></div>
-    <div class="tile"><div class="k">Bridage (throttled)</div><div class="v" id="t_thr" style="font-size:18px">â€“</div><div class="s" id="t_thrt"></div></div>
-    <div class="tile"><div class="k">CPU</div><div class="v" id="t_cpu">â€“</div><div class="s">charge totale</div></div>
-    <div class="tile"><div class="k">RAM du processus</div><div class="v" id="t_rss">â€“</div><div class="s" id="t_ram"></div></div>
-    <div class="tile"><div class="k">DÃ©tections / image</div><div class="v" id="t_det">â€“</div><div class="s">moyenne glissante</div></div>
+    <div class="tile"><div class="k">FPS (5 dernières s)</div><div class="v" id="t_fps">–</div><div id="sc_fps"></div></div>
+    <div class="tile"><div class="k">Latence p95 bout en bout</div><div class="v" id="t_p95">–</div><div class="s" id="t_p95c"></div><div id="sc_p95"></div></div>
+    <div class="tile"><div class="k">Latence p50 bout en bout</div><div class="v" id="t_p50">–</div><div class="s" id="t_p50c"></div></div>
+    <div class="tile"><div class="k">Réseau seul p50</div><div class="v" id="t_net">–</div><div class="s">sans lecture ni NMS ni masques</div></div>
+    <div class="tile"><div class="k">Puissance nette</div><div class="v" id="t_w">–</div><div class="s" id="t_wt"></div></div>
+    <div class="tile"><div class="k">Énergie par image</div><div class="v" id="t_j">–</div><div class="s">puissance nette / FPS</div></div>
+    <div class="tile"><div class="k">Température SoC</div><div class="v" id="t_temp">–</div><div class="s" id="t_mhz"></div></div>
+    <div class="tile"><div class="k">Bridage (throttled)</div><div class="v" id="t_thr" style="font-size:18px">–</div><div class="s" id="t_thrt"></div></div>
+    <div class="tile"><div class="k">CPU</div><div class="v" id="t_cpu">–</div><div class="s">charge totale</div></div>
+    <div class="tile"><div class="k">RAM du processus</div><div class="v" id="t_rss">–</div><div class="s" id="t_ram"></div></div>
+    <div class="tile"><div class="k">Détections / image</div><div class="v" id="t_det">–</div><div class="s">moyenne glissante</div></div>
   </div>
 
   <div class="grid">
     <div class="card">
-      <h2>DerniÃ¨re image (masques + classes)</h2>
-      <img id="frame" alt="DerniÃ¨re image traitÃ©e avec les masques">
+      <h2>Dernière image (masques + classes)</h2>
+      <img id="frame" alt="Dernière image traitée avec les masques">
       <div class="det" id="det"></div>
     </div>
     <div class="charts">
       <div class="card"><h2>FPS</h2><canvas id="c_fps"></canvas></div>
-      <div class="card"><h2>Latence bout en bout (ms, fenÃªtre glissante)</h2>
+      <div class="card"><h2>Latence bout en bout (ms, fenêtre glissante)</h2>
         <div class="lg"><span><i style="background:var(--c1)"></i>p50</span><span><i style="background:var(--c2)"></i>p95</span><span><i style="background:var(--mut)"></i>seuils 150 / 500 ms</span></div>
         <canvas id="c_lat"></canvas></div>
       <div class="card"><h2>Puissance (W)</h2>
         <div class="lg"><span><i style="background:var(--c1)"></i>totale (PMIC)</span><span><i style="background:var(--c2)"></i>nette (moins le repos)</span></div>
         <canvas id="c_w"></canvas></div>
-      <div class="card"><h2>TempÃ©rature SoC (Â°C)</h2><canvas id="c_t"></canvas></div>
+      <div class="card"><h2>Température SoC (°C)</h2><canvas id="c_t"></canvas></div>
     </div>
   </div>
 </main>
-<footer>DonnÃ©es : /metrics.json (JSON), /summary.json (importable dans tuner.html), journal CSV dans resultats/. Sans connexion internet.</footer>
+<footer>Données : /metrics.json (JSON), /summary.json (importable dans tuner.html), journal CSV dans resultats/. Sans connexion internet.</footer>
 <script>
 const $ = s => document.querySelector(s);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const f = (v, d = 1, u = "") => v === null || v === undefined ? "â€“" : Number(v).toFixed(d) + u;
+const f = (v, d = 1, u = "") => v === null || v === undefined ? "–" : Number(v).toFixed(d) + u;
 let running = true;
 
 function score(el, pts, max) {
   if (pts === null || pts === undefined) { el.innerHTML = ""; return; }
   const cls = pts >= max ? "ok" : pts >= max / 2 ? "mid" : "bad";
-  el.innerHTML = `<span class="score ${cls}">${pts} / ${max} pts (barÃ¨me)</span>`;
+  el.innerHTML = `<span class="score ${cls}">${pts} / ${max} pts (barème)</span>`;
 }
 
 function chart(id, series, lines = [], yMin = null) {
@@ -160,7 +161,7 @@ function chart(id, series, lines = [], yMin = null) {
   c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
   const all = series.flatMap(s => s.v.filter(v => v !== null && v !== undefined)).concat(lines.map(l => l.y));
-  if (!all.length) { g.fillStyle = css("--mut"); g.font = "12px system-ui"; g.fillText("en attente de donnÃ©esâ€¦", 8, 20); return; }
+  if (!all.length) { g.fillStyle = css("--mut"); g.font = "12px system-ui"; g.fillText("en attente de données…", 8, 20); return; }
   let lo = yMin !== null ? yMin : Math.min(...all), hi = Math.max(...all);
   if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
   const pad = (hi - lo) * 0.1; hi += pad; if (yMin === null) lo -= pad;
@@ -170,7 +171,7 @@ function chart(id, series, lines = [], yMin = null) {
   g.strokeStyle = css("--grid"); g.fillStyle = css("--mut"); g.font = "11px system-ui"; g.lineWidth = 1;
   for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v);
     g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(v.toFixed(v < 10 ? 1 : 0), 2, y + 4); }
-  g.fillText("â‰ˆ 2 min", W - R - 42, H - 2);
+  g.fillText("≈ 2 min", W - R - 42, H - 2);
   lines.forEach(l => { if (l.y < lo || l.y > hi) return; g.setLineDash([4, 3]); g.strokeStyle = css("--mut");
     g.beginPath(); g.moveTo(L, Y(l.y)); g.lineTo(W - R, Y(l.y)); g.stroke(); g.setLineDash([]); });
   series.forEach(s => { g.strokeStyle = css(s.c); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); let on = false;
@@ -181,28 +182,30 @@ function chart(id, series, lines = [], yMin = null) {
 async function tick() {
   let d;
   try { d = await (await fetch("metrics.json?n=240", { cache: "no-store" })).json(); }
-  catch (e) { $("#info").textContent = "Connexion perdue avec la Piâ€¦ nouvel essai."; return; }
+  catch (e) { $("#info").textContent = "Connexion perdue avec la Pi… nouvel essai."; return; }
   const s = d.now || {}, h = d.history || [];
   $("#fake").style.display = d.capteurs_reels ? "none" : "block";
+  $("#simoff").style.display = d.mode === "simulation" ? "block" : "none";
+  if (d.mode === "simulation") { $("#info").textContent = "Segmentation en direct coupée : Live Monitor actif."; return; }
   running = d.running; $("#toggle").textContent = running ? "Pause" : "Reprendre";
-  const phase = d.phase === "repos" ? `mesure de la puissance au repos (${d.idle_s} s)â€¦` : (running ? "infÃ©rence en continu" : "en pause");
-  $("#info").textContent = `${d.carte} Â· modÃ¨le ${d.modele} (${d.backend.toUpperCase()} ${d.format}, ${f(d.taille_modele_Mo, 2)} Mo) Â· entrÃ©e ${d.imgsz}Ã—${d.imgsz} Â· ${d.threads} threads Â· ${phase} Â· ${d.inferences} images Â· repos ${f(d.idle_w, 2, " W")}` +
-    (d.warmup && d.warmup.duree_ms ? ` Â· chauffe ${d.warmup.inferences} images (${f(d.warmup.duree_ms / 1000, 1, " s")}, hors stats)` : "");
-  $("#t_fps").textContent = f(s.fps, 2); score($("#sc_fps"), d.phase === "infÃ©rence" ? d.score_fps : null, 6);
+  const phase = d.phase === "repos" ? `mesure de la puissance au repos (${d.idle_s} s)…` : (running ? "inférence en continu" : "en pause");
+  $("#info").textContent = `${d.carte} · modèle ${d.modele} (${d.backend.toUpperCase()} ${d.format}, ${f(d.taille_modele_Mo, 2)} Mo) · entrée ${d.imgsz}×${d.imgsz} · ${d.threads} threads · ${phase} · ${d.inferences} images · repos ${f(d.idle_w, 2, " W")}` +
+    (d.warmup && d.warmup.duree_ms ? ` · chauffe ${d.warmup.inferences} images (${f(d.warmup.duree_ms / 1000, 1, " s")}, hors stats)` : "");
+  $("#t_fps").textContent = f(s.fps, 2); score($("#sc_fps"), d.phase === "inférence" ? d.score_fps : null, 6);
   $("#t_p95").textContent = f(s.p95, 0, " ms"); $("#t_p95c").textContent = "cumul : " + f(s.p95_cumul, 0, " ms"); score($("#sc_p95"), d.score_p95, 4);
   $("#t_p50").textContent = f(s.p50, 0, " ms"); $("#t_p50c").textContent = "cumul : " + f(s.p50_cumul, 0, " ms");
   $("#t_net").textContent = f(s.net_p50, 0, " ms");
-  $("#t_w").textContent = f(s.w_net, 2, " W"); $("#t_wt").textContent = "totale " + f(s.w, 2, " W") + (d.capteurs_reels ? "" : " (SIMULÃ‰)");
+  $("#t_w").textContent = f(s.w_net, 2, " W"); $("#t_wt").textContent = "totale " + f(s.w, 2, " W") + (d.capteurs_reels ? "" : " (SIMULÉ)");
   $("#t_j").textContent = f(s.j_img, 3, " J");
-  $("#t_temp").textContent = f(s.temp, 1, " Â°C"); $("#t_mhz").textContent = "CPU " + f(s.mhz, 0, " MHz");
-  $("#t_thr").textContent = s.throttled || "â€“";
+  $("#t_temp").textContent = f(s.temp, 1, " °C"); $("#t_mhz").textContent = "CPU " + f(s.mhz, 0, " MHz");
+  $("#t_thr").textContent = s.throttled || "–";
   $("#t_thrt").textContent = (s.throttled_txt && s.throttled_txt.length) ? s.throttled_txt.join(", ") : (s.throttled === "0x0" ? "aucun" : "");
   $("#t_cpu").textContent = f(s.cpu, 0, " %");
   $("#t_rss").textContent = f(s.rss, 0, " Mo"); $("#t_ram").textContent = "carte : " + f(d.ram_totale_Mo / 1000, 1, " Go");
   $("#t_det").textContent = f(s.dets, 1);
   const L = d.last || {};
-  $("#det").textContent = L.image ? `Vol simulÃ© ${L.position_vol} Â· ${L.image} Â· ${L.n} objet(s) : ` +
-    (Object.entries(L.classes || {}).map(([k, v]) => `${k} Ã—${v}`).join(", ") || "aucun") : "";
+  $("#det").textContent = L.image ? `Vol simulé ${L.position_vol} · ${L.image} · ${L.n} objet(s) : ` +
+    (Object.entries(L.classes || {}).map(([k, v]) => `${k} ×${v}`).join(", ") || "aucun") : "";
   chart("#c_fps", [{ v: h.map(x => x.fps), c: "--c1" }], [{ y: 10 }, { y: 5 }], 0);
   chart("#c_lat", [{ v: h.map(x => x.p50), c: "--c1" }, { v: h.map(x => x.p95), c: "--c2" }], [{ y: 150 }, { y: 500 }], 0);
   chart("#c_w", [{ v: h.map(x => x.w), c: "--c1" }, { v: h.map(x => x.w_net), c: "--c2" }]);
@@ -213,7 +216,7 @@ async function tick() {
 }
 function frame() { const i = new Image(); i.onload = () => { $("#frame").src = i.src; }; i.src = "frame.jpg?t=" + Date.now(); }
 $("#toggle").onclick = () => fetch(running ? "api/stop" : "api/start").then(tick);
-$("#models").onchange = e => { $("#info").textContent = "Chargement du modÃ¨leâ€¦";
+$("#models").onchange = e => { $("#info").textContent = "Chargement du modèle…";
   fetch("api/model?path=" + encodeURIComponent(e.target.value)).then(tick); };
 $("#theme").onclick = () => { const r = document.documentElement;
   const cur = r.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");

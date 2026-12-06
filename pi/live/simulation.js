@@ -27,7 +27,7 @@ async function display(f){
   byId('raw').src=original.src;byId('masked').src=masked.src;current=f;updateTerrain(original,f.x,f.y);
   byId('cx').textContent='X '+(f.x*.02).toFixed(1)+' m';
   byId('cy').textContent='Y '+(f.y*.02).toFixed(1)+' m';
-  byId('clock').textContent=(review?'Relecture':'Direct')+' · image '+(f.position+1)+' / '+f.total+' · '+f.tracking+' · '+f.model;
+  byId('clock').textContent=(review?'Relecture':'Direct')+' · image '+(f.position+1)+' / '+f.total+(f.t_video!=null?' · t '+f.t_video.toFixed(1)+' s':'')+(f.vitesse_m_s!=null?' · '+f.vitesse_m_s.toFixed(2)+' m/s':'')+' · '+f.tracking+' · '+f.model;
   showMetrics(f.metrics);
 }
 byId('seek').oninput=()=>{review=true;byId('direct').hidden=false;display(buffer[Number(byId('seek').value)])};

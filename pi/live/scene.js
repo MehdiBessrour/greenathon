@@ -1,16 +1,25 @@
 let render3d=()=>{}, updateTerrain=()=>{};
 try{
 const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true}),camera=new THREE.PerspectiveCamera(54,1,.1,320);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));world.appendChild(renderer.domElement);scene.background=new THREE.Color(0xa9d6df);scene.fog=new THREE.FogExp2(0xc3dbe0,.009);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));world.appendChild(renderer.domElement);scene.background=new THREE.Color(0x8d877f);
 scene.add(new THREE.HemisphereLight(0xfff7df,0x827363,2));const sun=new THREE.DirectionalLight(0xfff0cc,3);sun.position.set(-24,44,33);scene.add(sun);
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
 function mesh(g,c,x,y,z,parent=scene){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);parent.add(m);return m}
 function box(w,h,d,c,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent)}
 let seed=100;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-const sand=box(300,.3,300,0xe2c38c,0,-.2,0), sea=box(140,.22,300,0x36999f,-85,0,0);
-for(let i=0;i<160;i++){let x=-15-rand()*65,z=rand()*160-80;box(.10,.04,1+rand()*4,0xa8dddd,x,.14,z)}
-for(let j=0;j<35;j++){let z=rand()*160-80;const hill=mesh(new THREE.IcosahedronGeometry(1,1),j%2?0x92965f:0xa0a376,48+rand()*48,0,z);hill.scale.set(7+rand()*7,2+rand()*7,7+rand()*10)}
-for(let i=0;i<95;i++){let x=rand()*44-12,z=rand()*68-14;const shell=mesh(new THREE.DodecahedronGeometry(.12+rand()*.18),[0xb1a489,0xc4b496,0x938c76][i%3],x,0,z);shell.scale.y=.4}
+// Fond = la plage de la VIDÉO : panorama construit à partir des images (24_sim_trajectory.py), à la même échelle (2 cm/px).
+fetch('/trajectory.json').then(r=>r.json()).then(T=>{
+  const rgb=T.couleur_moyenne_rgb||[141,135,129];const c=new THREE.Color(rgb[0]/255,rgb[1]/255,rgb[2]/255);
+  scene.background=c;scene.fog=new THREE.FogExp2(c,.006);box(400,.3,400,c.getHex(),0,-.2,0);
+  const P=T.panorama;if(!P)return;
+  new THREE.TextureLoader().load('/panorama.jpg',tex=>{tex.colorSpace=THREE.SRGBColorSpace;
+    const pano=new THREE.Mesh(new THREE.PlaneGeometry(P.largeur_px*.02,P.hauteur_px*.02),new THREE.MeshBasicMaterial({map:tex}));
+    pano.rotation.x=-Math.PI/2;pano.position.set((P.x_min_px+P.largeur_px/2)*.02,.005,(P.y_min_px+P.hauteur_px/2)*.02);scene.add(pano);
+    // trajectoire de la caméra (vidéo) dessinée au sol
+    const pts=T.trajectoire.map(p=>new THREE.Vector3(p.x*.02,.03,p.y*.02));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffd24a})));
+  });
+}).catch(()=>{});
 const drone=new THREE.Group();scene.add(drone);let body=box(1.18,.33,1.65,0x2e3b45,0,0,0,drone);box(.82,.18,1.02,0xdbe2de,0,.19,0,drone);box(.48,.33,.44,0x1f252a,0,-.31,-.53,drone);
 const rotors=[];for(const dx of [-1,1])for(const dz of [-1,1]){
  const arm=box(.18,.15,1.62,0x43525a,dx*.68,.02,dz*.60,drone);arm.rotation.y=dx*dz*.84;
@@ -31,8 +40,8 @@ updateTerrain=(img,x,y)=>{
   groundTexture.image=img; groundTexture.needsUpdate=true;
   footprint.position.set(x*.02,.015,y*.02);
 };
-let lastX=0,lastZ=0;
-render3d=(x,y,t)=>{const p={x:x*.02,z:y*.02};
+let lastX=0,lastZ=0,sx=null,sz=null;
+render3d=(x,y,t)=>{if(sx===null||Math.hypot(x*.02-sx,y*.02-sz)>4){sx=x*.02;sz=y*.02}sx+=(x*.02-sx)*.35;sz+=(y*.02-sz)*.35;const p={x:sx,z:sz};
 if(Math.hypot(p.x-lastX,p.z-lastZ)>.005)drone.rotation.y=Math.atan2(p.x-lastX,p.z-lastZ);
 lastX=p.x;lastZ=p.z;
 drone.position.set(p.x,8,p.z);

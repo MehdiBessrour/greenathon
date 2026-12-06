@@ -50,6 +50,8 @@ ap.add_argument("--idle", type=float, default=20, help="secondes de repos au dé
 ap.add_argument("--out", default=os.path.join(KIT, "resultats"))
 ap.add_argument("--warmup", type=int, default=10, help="inférences de chauffe après chargement/changement de modèle (hors stats)")
 ap.add_argument("--run", default="baseline_s0", help="nom du run entraîné (pour relier la précision dans tuner.html)")
+ap.add_argument("--video", default=os.path.join(KIT, "videos", "plage.mp4"),
+                help="vidéo de la simulation drone (Live Monitor) ; trajectoire en cache : <video>_trajectory.json (24_sim_trajectory.py)")
 ap.add_argument("--config", default=os.path.join(KIT, "pi_tuner_best.yaml"),
                 help="réglages d'exécution figés par 16_pi_tuner.py (ignoré si absent ; 'none' pour désactiver)")
 args = ap.parse_args()
@@ -293,7 +295,7 @@ lock = threading.Lock()
 model = Model(args.model)
 src = Source(args.images)
 ROLL = 100                                      # fenêtre glissante (images)
-st = {"phase": "repos", "running": True, "frames": 0, "jpg": b"", "last": {}, "idle_w": None,
+st = {"mode": "direct", "phase": "repos", "running": True, "frames": 0, "jpg": b"", "last": {}, "idle_w": None,
       "t0": time.time(), "lat_e2e": collections.deque(maxlen=ROLL), "lat_net": collections.deque(maxlen=ROLL),
       "all_e2e": [], "all_net": [], "frame_times": collections.deque(maxlen=3000),
       "dets": collections.deque(maxlen=ROLL), "bench_w": [], "bench_t0": None, "bench_frames": 0}
@@ -398,60 +400,113 @@ def warm_up(m):
     return round((time.perf_counter() - t) * 1000, 1)
 
 
-# Additional frame encoding is active only while the simulation page is polling.
+# ===================== Simulation drone (Live Monitor) =====================
+# Exclusion mutuelle : UNE seule inférence sur la Pi. Quand la page Live Monitor interroge /simulation.json,
+# le même fil d'inférence passe sur la vidéo de la plage ; la « segmentation des déchets en direct » (page /) est
+# alors COUPÉE (plus d'image ni de mesures pour elle) et reprend 4 s après la fermeture du Live Monitor.
+# Un verrou de l'appareil (/tmp/grn_simulation.lock) signale le mode aux autres outils (Lab API / n8n, jury.sh).
 simulation_until = 0.0
 simulation_frame = None
+SIM_LOCK = "/tmp/grn_simulation.lock"
+VIDEO_OK = os.path.isfile(args.video)
+sim_src = Source(args.video) if VIDEO_OK else None
+TRAJ = None
+_tj = os.path.splitext(args.video)[0] + "_trajectory.json"
+if VIDEO_OK and os.path.exists(_tj):
+    TRAJ = json.load(open(_tj))                      # trajectoire x/y calculée une fois (corrélation de phase), en cache
+elif VIDEO_OK:                                       # pas de cache : calcul rapide au démarrage (même méthode)
+    _cap, _g, _x, _y, _t = cv2.VideoCapture(args.video), None, 0.0, 0.0, []
+    _w = cv2.createHanningWindow((320, 320), cv2.CV_32F)
+    _fps = _cap.get(cv2.CAP_PROP_FPS) or 9.0
+    while True:
+        _ok, _f = _cap.read()
+        if not _ok:
+            break
+        _gr = cv2.resize(cv2.cvtColor(_f, cv2.COLOR_BGR2GRAY), (320, 320)).astype(np.float32)
+        _dx = _dy = 0.0
+        if _g is not None:
+            (_dx, _dy), _r = cv2.phaseCorrelate(_g, _gr, _w)
+            _dx, _dy = -_dx * 2, -_dy * 2
+        _x += _dx; _y += _dy; _g = _gr
+        _t.append({"i": len(_t), "t": len(_t) / _fps, "x": _x, "y": _y, "vitesse_m_s": round(np.hypot(_dx, _dy) * _fps * 0.02, 3),
+                   "suivi": "suivi"})
+    TRAJ = {"fps": _fps, "images": len(_t), "trajectoire": _t, "panorama": None}
+
+
+import atexit
+import signal
+atexit.register(lambda: set_sim_lock(False))
+signal.signal(signal.SIGTERM, lambda *a: (set_sim_lock(False), os._exit(0)))   # le verrou disparaît quand le serveur s'arrête
+
+
+def sim_active():
+    return time.monotonic() < simulation_until
+
+
+def set_sim_lock(on):
+    try:
+        if on:
+            with open(SIM_LOCK, "w") as f:
+                json.dump({"mode": "simulation", "pid": os.getpid(), "depuis": time.time()}, f)
+        elif os.path.exists(SIM_LOCK):
+            os.remove(SIM_LOCK)
+    except OSError:
+        pass
+
 
 def worker():
     global simulation_frame
-    prev_gray = prev_position = None
-    x_px = y_px = 0.0
-    window = cv2.createHanningWindow((160, 160), cv2.CV_32F)
     time.sleep(args.idle)
     w = warm_up(model)
     with lock:
         st["warmup_ms"] = w
         st["phase"] = "inférence"
         reset_stats()
+    sim_was, sim_t0 = False, 0.0
     while True:
         with lock:
             running = st["running"]
             m = model
+        sim = VIDEO_OK and sim_active()
+        if sim != sim_was:                                   # changement de mode : statistiques remises à zéro
+            set_sim_lock(sim)
+            with lock:
+                st["mode"] = "simulation" if sim else "direct"
+                reset_stats()
+            sim_was, sim_t0 = sim, time.monotonic()
         if not running:
             time.sleep(0.2)
             continue
         t0 = time.perf_counter()
-        img, name = src.next()
-        position = (src.i - 1) % max(1, src.n)
-
+        if sim:
+            # vidéo synchronisée sur le temps réel : l'image affichée est celle de l'instant vidéo courant
+            # (même vitesse que la vraie vidéo, quelle que soit la vitesse d'inférence)
+            fps_v = TRAJ["fps"]
+            position = int((time.monotonic() - sim_t0) * fps_v) % TRAJ["images"]
+            sim_src.cap.set(cv2.CAP_PROP_POS_FRAMES, position)
+            ok, img = sim_src.cap.read()
+            if not ok:
+                continue
+            if img.shape[:2] != (S, S):
+                img = cv2.resize(img, (S, S))
+            name = "plage %d" % position
+        else:
+            img, name = src.next()
         o0, o1, t_net = m.run_net(img)
         dets = postprocess(o0, o1)
         t_e2e = (time.perf_counter() - t0) * 1000           # bout en bout : lecture + réseau + NMS + masques
-        jpg = draw(img, dets) if st["frames"] % 5 == 0 else None
+        jpg = draw(img, dets) if (sim and st["frames"] % 2 == 0) or (not sim and st["frames"] % 5 == 0) else None
         pair = None
-        if time.monotonic() > simulation_until:
-            prev_gray = prev_position = None
-            x_px = y_px = 0.0
-        elif jpg:
-            gray = cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (160, 160)).astype(np.float32)
-            tracking = "initialisation"
-            if prev_position is not None and position > prev_position and src.video:
-                (dx, dy), response = cv2.phaseCorrelate(prev_gray, gray, window)
-                if response > .35 and max(abs(dx), abs(dy)) < 40:
-                    x_px -= dx * S / 160
-                    y_px -= dy * S / 160
-                    tracking = "suivi"
-                else:
-                    tracking = "mouvement incertain"
-            else:
-                x_px = y_px = 0.0
-            prev_gray, prev_position = gray, position
+        if sim and jpg:
+            p = TRAJ["trajectoire"][position]
             raw = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]
             pair = {"raw": base64.b64encode(raw).decode("ascii"),
                     "mask": base64.b64encode(jpg).decode("ascii"), "position": position,
-                    "total": src.n, "x": x_px, "y": y_px,
-                    "tracking": tracking if src.video else "images indépendantes",
-                    "model": m.name}
+                    "total": TRAJ["images"], "x": p["x"], "y": p["y"], "t_video": round(position / fps_v, 2),
+                    "vitesse_m_s": p.get("vitesse_m_s"), "cap_deg": p.get("cap_deg"),
+                    "tracking": "trajectoire vidéo (corrélation de phase, %s)" % p.get("suivi", "suivi"),
+                    "model": m.name, "n": len(dets),
+                    "classes": dict(collections.Counter(NAMES[c] for c, *_ in dets))}
         with lock:
             if m is not model:                               # modèle changé pendant l'image : on l'ignore
                 continue
@@ -464,7 +519,7 @@ def worker():
                 pair.update(id=st["frames"], metrics=dict(history[-1]) if history else {},
                             sensors_real=REAL_PI)
                 simulation_frame = pair
-            if jpg:
+            if jpg and not sim:                              # la page « en direct » est coupée pendant la simulation
                 st["jpg"] = jpg
                 st["last"] = {"image": name, "n": len(dets), "position_vol": "%d / %d" % ((src.i - 1) % max(1, src.n) + 1, src.n),
                               "classes": dict(collections.Counter(NAMES[c] for c, *_ in dets))}
@@ -504,7 +559,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             filename, content_type = assets[u.path]
             with open(os.path.join(HERE, filename), "rb") as f:
                 return self.send(f.read(), content_type)
+        if u.path == "/trajectory.json":                     # trajectoire complète + infos du panorama (fond de la vue 3D)
+            meta = {k: v for k, v in (TRAJ or {}).items()}
+            meta["video"] = os.path.basename(args.video) if VIDEO_OK else None
+            return self.send(json.dumps(meta).encode(), "application/json")
+        if u.path == "/panorama.jpg":
+            pj = os.path.splitext(args.video)[0] + "_panorama.jpg"
+            if os.path.exists(pj):
+                with open(pj, "rb") as f:
+                    return self.send(f.read(), "image/jpeg")
+            return self.send(b"", "image/jpeg", 404)
         if u.path == "/simulation.json":
+            if not VIDEO_OK:
+                return self.send(json.dumps({"frame": None, "running": False, "phase": "vidéo absente : " + args.video,
+                                             "sensors_real": REAL_PI, "metrics": {}}).encode(), "application/json")
             with lock:
                 simulation_until = time.monotonic() + 4
                 frame = simulation_frame
@@ -517,6 +585,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with lock:
                 s = history[-1] if history else {}
                 d = {"capteurs_reels": REAL_PI, "running": st["running"], "phase": st["phase"],
+                     "mode": st.get("mode", "direct"),
                      "modele": model.name, "format": model.fmt, "backend": model.backend, "imgsz": S,
                      "threads": args.threads, "reglages": dict(TUNE, affinity=AFFINITY), "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
                      "idle_w": st["idle_w"], "idle_s": args.idle,
