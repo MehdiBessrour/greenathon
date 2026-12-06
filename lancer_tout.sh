@@ -72,9 +72,13 @@ case "$1" in
     exit 0 ;;
   --jury)
     pi_ok || exit 1
-    echo "Mesure officielle sur la Pi (environ 1 min ; jury.sh arrête la démo avant de mesurer)."
-    $SSH 'bash ~/grn/jury.sh'
-    demo_start
+    # démarrer ce qui manque (Lab API + n8n), sans ouvrir de nouveaux onglets
+    { repond http://127.0.0.1:8787/api/status && repond http://127.0.0.1:5678/; } || bash $W/automation/start_lab.sh < /dev/null >/dev/null 2>&1
+    echo "Mesure officielle sur la Pi (environ 1 min ; la démo s'arrête pendant la mesure, puis reprend toute seule)."
+    echo "Le résultat s'affiche aussi dans la démo (http://$IP:8080/), dans les mêmes tuiles."
+    # jury_bouton.sh = jury.sh + résultat pour la page de démo + relance de la démo
+    $SSH 'bash ~/grn/jury_bouton.sh > /dev/null 2>&1 < /dev/null; grep -v "^Relancer" ~/grn/resultats/jury_bouton.txt'
+    sleep 3; repond "http://$IP:8080/" && echo "Démo : relancée." || demo_start
     exit 0 ;;
   --etat)
     recap; exit 0 ;;

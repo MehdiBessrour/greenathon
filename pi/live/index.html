@@ -281,6 +281,15 @@ function juryBack() {
   tick();
 }
 $("#juryBack").onclick = juryBack;
+// Mesure lancée depuis le PC (demarrer.sh --jury) : son résultat s'affiche aussi ici, dans les mêmes tuiles
+const pageT0 = Date.now() / 1000; let juryVu = null;
+setInterval(async () => {
+  if (juryMode) return;
+  try {
+    const r = await (await fetch("jury_result.json", { cache: "no-store" })).json();
+    if (r.etat === "terminé" && r.debut > pageT0 - 120 && r.debut !== juryVu) { juryVu = r.debut; juryShow(r); }
+  } catch (e) {}
+}, 5000);
 $("#takeBack").onclick = () => fetch("api/sim_release?claim=1").then(() => setTimeout(tick, 1500));
 $("#toggle").onclick = () => fetch(running ? "api/stop" : "api/start").then(tick);
 $("#models").onchange = e => { $("#info").textContent = "Chargement du modèle…";
