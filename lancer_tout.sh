@@ -109,5 +109,6 @@ done
 echo "=== 4) Ouverture dans le navigateur ==="
 ouvrir "$W/dashboard/tuner.html"
 ouvrir "http://$IP:8080/"
-ouvrir "http://$IP:8080/simulation"
+# Le Live Monitor n'est PAS ouvert automatiquement : un seul onglet Live Monitor ouvert suffit à couper la page
+# « en direct » (une seule inférence à la fois). On l'ouvre avec le bouton « Live Monitor » de la démo.
 recap
