@@ -1,0 +1,379 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=1.2em}
+\sisetup{output-decimal-marker={,}}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+\graphicspath{{figures/}}
+% Figure optionnelle : si le fichier manque, un cadre indique quoi ajouter (le document compile quand même)
+\newcommand{\figopt}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox[c][2.4cm][c]{#2}{\centering\small\texttt{\detokenize{#1}} à ajouter}}}}
+\newcommand{\B}[1]{\textbf{#1}}
+
+\begin{document}
+
+%================ Titre compact ================
+\begin{center}
+{\LARGE\bfseries Coastal-FoundationSeg : segmentation des déchets côtiers par drone,\\[2pt] des modèles de fondation à la Raspberry Pi 5}\\[6pt]
+{\large GREENATHON 1.0 — Challenge 1 \quad·\quad Équipe \B{chameleons} \quad·\quad ENSIT, Tunis \quad·\quad 5--6 décembre 2026}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\linewidth}{0.4pt}
+
+\noindent\small\textbf{Résumé.} Nous segmentons 7 classes de déchets côtiers sur des images de drone de la base TUN-MED-MAR-UAV-LITTER.
+Notre modèle élève est un YOLO11n-seg. Le professeur SAM~2 sert de deux façons : comme raffineur de masques (rejeté après mesure)
+et comme source d'un copier-coller propre des classes rares (retenu). Le modèle final complet atteint un mask mAP50-95 de \B{0,5445} en
+validation et de \B{0,5244} en test, contre $0{,}488\pm0{,}007$ pour la baseline (test, 3 graines). Pour l'embarqué, ce modèle est
+élagué de 20~\% (Torch-Pruning), puis exporté en NCNN FP16. Sur la Raspberry Pi~5 il tourne à \B{11,06 FPS}, avec un p95 de
+\B{101,6 ms}, \B{0,41--0,46 J/image} et un score embarqué de \B{10/10}. Sur le test, il fait 0,5059 en mask mAP50-95 et 0,4991 en
+AP COCO ; c'est le fichier soumis. Trois tours d'optimisation de l'exécution (BOHB, MOTPE, irace), un agent n8n et des tableaux de
+bord en direct complètent le travail.
+\normalsize
+\vspace{-6pt}
+
+%=====================================================
+\section{Présentation du projet}
+\textbf{Contexte.} Les déchets échoués sur les côtes tunisiennes sont photographiés par drone. Notre but est de les localiser et d'en
+délimiter le contour exact (masque) pour 7 classes : \emph{Cardboard, Fabrics, Glass, Metal, Other, Plastic, Wood}. La tâche est une
+\textbf{segmentation d'instances} : chaque objet reçoit un masque, une classe et un score de confiance.
+\textbf{Objectifs.} Il s'agit (i) de tirer parti des modèles de fondation (SAM~2) pour entraîner un modèle léger (« élève ») ;
+(ii) d'obtenir le meilleur mask mAP50-95 sur des images de test jamais vues ; (iii) de le déployer sur une carte embarquée
+(Raspberry Pi~5) en 640$\times$640, avec mesure de la vitesse, de la latence p50/p95, de la RAM, de l'énergie et de la température ;
+(iv) d'automatiser les expériences avec un agent (n8n).
+\textbf{Contraintes.} L'équilibrage de la base est obligatoire. Le test ne sert jamais à choisir. Les masques sont produits par le
+modèle final. L'entrée fait 640$\times$640. \textbf{Méthode suivie} (barème) : baseline $\rightarrow$ contribution $\rightarrow$
+ablation $\rightarrow$ 3 graines $\rightarrow$ test $\rightarrow$ embarqué $\rightarrow$ analyse statistique. Tous les chiffres de ce
+rapport sont mesurés ; aucun n'est estimé.
+
+%=====================================================
+\section{Équipements}
+\begin{table}[h]
+\centering\small
+\caption{Matériel utilisé (valeurs lues sur les machines : \texttt{lscpu}, \texttt{free}, \texttt{nvidia-smi}, \texttt{vcgencmd}).}
+\label{tab:materiel}
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+ & \B{PC d'entraînement} (ASUS TUF) & \B{Carte embarquée} Raspberry Pi 5 Model B Rev 1.0\\
+\midrule
+Processeur & AMD Ryzen 5 7535HS, 6 cœurs / 12 threads, 4,6 GHz max & Arm Cortex-A76, 4 cœurs, 2,4 GHz (sans overclocking)\\
+Mémoire & 30 Go RAM & 8 Go LPDDR4X\\
+Accélérateur & NVIDIA GeForce RTX 2050, 4 Go VRAM (CUDA 12.4) & aucun (inférence CPU, NCNN FP16)\\
+Système & Fedora 45, noyau 7.3 & Raspberry Pi OS 64 bits\\
+Refroidissement / énergie & — & ventilateur Active Cooler ; puissance lue par la puce PMIC (\texttt{vcgencmd pmic\_read\_adc}) ; alimentation officielle 27 W\\
+Rôle & entraînement, SAM 2, export, Lab API, n8n, tableau de bord & inférence en direct, mesure officielle \texttt{jury.sh}, démo web (port 8080)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-4pt}
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.62\linewidth}\centering
+\begin{tikzpicture}[node distance=6mm and 9mm,box/.style={draw,rounded corners,align=center,font=\scriptsize,minimum height=9mm,fill=blue!4}]
+\node[box,text width=3.3cm] (pc) {\textbf{PC Fedora}\\ RTX 2050 : entraînement\\ Lab API :8787, n8n :5678\\ tableau de bord \texttt{tuner.html}};
+\node[box,right=of pc,text width=3.2cm,fill=green!5] (pi) {\textbf{Raspberry Pi 5}\\ modèle p20 NCNN FP16\\ \texttt{live\_server.py} :8080\\ \texttt{jury.sh}};
+\node[box,below=of pc,text width=3.3cm,fill=orange!6] (nav) {\textbf{Navigateur}\\ démo, vue jury,\\ Live Monitor (3D)};
+\draw[-{Latex}] (pc) -- node[above,font=\tiny]{SSH (clé)} node[below,font=\tiny]{wifi} (pi);
+\draw[-{Latex}] (pi) |- node[pos=.75,below,font=\tiny]{HTTP (images, mesures)} (nav);
+\draw[-{Latex}] (pc) -- node[left,font=\tiny]{fichier local} (nav);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.34\linewidth}\centering
+\figopt{photo_pi.jpg}{0.95\linewidth}% photo réelle de la Raspberry Pi 5 à ajouter (photo_pi.jpg)
+\end{minipage}
+\caption{Architecture matérielle : le PC pilote la Pi par SSH (clé, sans mot de passe) ; le navigateur affiche les pages servies par la Pi. À droite : emplacement de la photo de notre Raspberry Pi 5.}
+\label{fig:materiel}
+\end{figure}
+
+%=====================================================
+\section{Logiciels}
+\begin{table}[h]
+\centering\small
+\caption{Pile logicielle (versions installées).}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Logiciel & Version & Usage\\
+\midrule
+Python / PyTorch / CUDA & 3.12.16 / 2.6.0 / 12.4 & entraînement sur le GPU\\
+Ultralytics & 8.4.227 & YOLO11n-seg, YOLO26n-seg \cite{ultralytics}, validation (mAP masques), export ; SAM~2.1 tiny \cite{sam2}\\
+NCNN (+ pnnx) & 1.0.20261020 & inférence sur la Pi (FP16), export depuis PyTorch \cite{ncnn}\\
+ONNX / ONNX Runtime & 1.23.2 / 1.32.0 & export ONNX (livrable), essai INT8 dynamique\\
+OpenCV / NumPy & 5.1.0 / 2.5.5 & lecture des images, masques, corrélation de phase (simulation drone)\\
+Optuna & 5.1.0 & TPE, Hyperband, MOTPE, PED-ANOVA \cite{optuna,tpe,motpe,pedanova}\\
+Torch-Pruning & 1.6 & élagage structuré DepGraph \cite{depgraph}\\
+pycocotools & — & score COCO officiel du fichier de soumission\\
+n8n / Podman & 3.4.4 / 6.2.1 & orchestration de l'agent scientifique (conteneur local)\\
+three.js & r160 & vue 3D du Live Monitor (simulation drone)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================
+\section{Données}
+\textbf{Audit.} La base officielle compte 3~676 images (train 2~946, val 551, test 179) et 7~922 instances. Les classes sont très
+déséquilibrées : 3~898 \emph{Plastic} contre 402 \emph{Wood}. L'audit des noms de fichiers (fenêtres vidéo, tuiles DJI) révèle une
+\textbf{fuite} : 161 des 179 images du test officiel (89,9~\%) partagent la même photo source qu'une image du train.
+\textbf{Split groupé.} Nous avons donc refait le découpage par \emph{groupe source} (411 groupes) : \B{2~481 / 608 / 587} images
+(train / val / test), soit 204 / 83 / 124 groupes, sans aucun groupe partagé entre deux parties.
+\textbf{Équilibrage} (obligatoire). Nous utilisons un rééchantillonnage par \emph{repeat factor} \cite{lvis} sur le train uniquement :
+facteur de 1,11 (Glass) à 1,91 (Wood), soit 2~910 images. La validation et le test restent intacts (figure~\ref{fig:donnees}).
+\textbf{Augmentations} : retournements, mosaïque, changement d'échelle, copier-coller, avec des probabilités réglées par le tuning (§7).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{p1_repartition_classes.pdf}
+\caption{Instances par classe dans le train, avant et après équilibrage (validation et test inchangés).}
+\label{fig:donnees}
+\end{figure}
+
+%=====================================================
+\section{Méthode professeur $\rightarrow$ élève (SAM 2)}
+Le professeur est SAM~2.1 (tiny), utilisé sur le PC et jamais embarqué. L'élève est YOLO11n-seg. Nous avons testé trois usages,
+chacun mesuré en ablation (§8) :
+\begin{enumerate}
+\item \B{Raffinement des masques} (IoU $\geq 0{,}5$). SAM~2 redessine les masques du train à partir des boîtes : 7~078 masques sur
+7~113 sont remplacés (IoU médiane 0,874 avec l'humain). Résultat : validation \B{0,450} contre 0,514 pour la baseline. Les masques
+deviennent plus « propres » mais s'éloignent du style d'annotation du jury. \B{Rejeté.}
+\item \B{Raffinement strict} (IoU $\geq 0{,}85$, 62~\% des masques remplacés) : validation 0,493. \B{Rejeté.}
+\item \B{Copier-coller SAM~2 des classes faibles} \cite{copypaste}. Les découpes SAM~2 des objets bien segmentés (IoU $\geq 0{,}85$) des
+trois classes les plus faibles en validation sont collées dans d'autres images du train : Fabrics +283, Other +208, Wood +157 objets.
+\B{Retenu} (figure~\ref{fig:sam2}).
+\end{enumerate}
+\begin{figure}[h]
+\centering
+\begin{minipage}{0.55\linewidth}\centering
+\begin{tikzpicture}[node distance=3.5mm,b/.style={draw,rounded corners,font=\scriptsize,align=center,fill=blue!4,minimum height=7mm}]
+\node[b] (a) {Train équilibré\\(masques humains)};
+\node[b,right=of a] (s) {SAM 2.1 (professeur)\\boîte $\rightarrow$ masque};
+\node[b,below=of s] (f) {Filtre IoU $\geq 0{,}85$\\classes faibles (val)};
+\node[b,left=of f] (c) {Copier-coller\\+648 objets};
+\node[b,below=of c,fill=green!6] (y) {YOLO11n-seg (élève)};
+\draw[-{Latex}] (a)--(s); \draw[-{Latex}] (s)--(f); \draw[-{Latex}] (f)--(c); \draw[-{Latex}] (c)--(y);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.43\linewidth}\centering
+\includegraphics[width=\linewidth]{p3_exemples_sam2_copier_coller.jpg}
+\end{minipage}
+\caption{Pipeline professeur $\rightarrow$ élève retenu. À droite : objets collés (rouge) au milieu des masques humains (vert).}
+\label{fig:sam2}
+\end{figure}
+
+%=====================================================
+\section{Entraînement, validation et test}
+\textbf{Protocole.} Entrée 640$\times$640, poids pré-entraînés COCO, SGD, 60 epochs (120 pour le modèle final), batch 8, 7 classes.
+On garde la meilleure epoch selon le mask mAP50-95 de \B{validation} (\texttt{best.pt}). Chaque run enregistre ses réglages, ses
+versions, sa graine et ses métriques par epoch dans un \texttt{record.json}.
+\textbf{Règle stricte :} tous les choix (méthode, hyperparamètres, élagage, réglages d'exécution) se font sur la validation. Le test
+(587 images jamais vues) ne sert qu'au rapport et à la soumission. \textbf{Baseline} : YOLO11n-seg sans modification, \B{3 graines}
+(s0, s1, s2). En validation : $0{,}514 \pm 0{,}009$ ; en test : $0{,}488 \pm 0{,}007$, mIoU $0{,}623$.
+\textbf{Évaluation} : mask mAP50-95 et mAP50 (Ultralytics), mIoU à confiance 0,25, rappel des petits déchets ($<1024$ px$^2$), fausses
+alarmes par image. Le fichier COCO de soumission est vérifié avec pycocotools.
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\linewidth]{entrainement_courbes.pdf}
+\caption{mask mAP50-95 de validation à chaque epoch, pour chaque run.}
+\end{figure}
+
+%=====================================================
+\section{Tuning des hyperparamètres}
+Nous avons fait un mini-tuning Optuna TPE \cite{tpe,optuna} sur la validation : 13 essais de 10 epochs, sur 8 paramètres (lr0,
+weight decay, mosaic, copy\_paste, scale, fliplr, flipud, poids de la perte de classe). Le meilleur essai passe de \B{0,439}
+(réglages par défaut) à \B{0,489} à 10 epochs. Valeurs retenues : lr0 0,0065, weight decay 0,0006, mosaic 0,55, copy\_paste 0,43,
+scale 0,27, fliplr 0,16, flipud 0,05, cls 0,31. Ces valeurs ont servi au modèle final (données sam2cp, 120 epochs, meilleure epoch
+108).
+
+%=====================================================
+\section{Comparaison des modèles et ablation}
+\begin{table}[h]
+\centering\small
+\caption{Ablation (mask mAP50-95). Moyenne $\pm$ écart-type quand il y a 3 graines. Choix sur la validation ; le test est donné pour le rapport.}
+\label{tab:ablation}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Modèle (YOLO11n-seg sauf mention) & graines & Validation & Test & mIoU test\\
+\midrule
+Baseline & 3 & $0{,}514\pm0{,}009$ & $0{,}488\pm0{,}007$ & 0,623\\
+SAM 2 raffinement (IoU $\geq$ 0,5) & 1 & 0,450 & 0,433 & 0,594\\
+SAM 2 raffinement strict (IoU $\geq$ 0,85) & 1 & 0,493 & 0,462 & 0,586\\
+SAM 2 copier-coller (sam2cp) & 3 & $0{,}518\pm0{,}003$ & $0{,}493\pm0{,}013$ & 0,608\\
+YOLO26n-seg (autre famille) & 1 & 0,508 & 0,484 & 0,629\\
+\B{Final complet} : sam2cp + tuning + 120 epochs & 1 & \B{0,5445} & \B{0,5244} & 0,626\\
+\B{Final élagué p20} (modèle officiel, §9) & 1 & 0,5425 & 0,5059 & 0,597\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Lecture honnête.} Seul, le copier-coller SAM~2 donne un gain qui reste \B{dans le bruit} (+0,004 en validation, pour un
+écart-type de 0,009 sur la baseline). Le gain du modèle final (+0,031 en validation, soit environ 3,5$\sigma$ ; +0,036 en test)
+\B{combine} trois éléments : copier-coller, tuning et 120 epochs. Nous n'avons pas eu le temps de séparer leurs effets avec plusieurs
+graines. Le raffinement des masques par SAM~2 \B{fait baisser} la précision. YOLO26n est un peu plus rapide sur la Pi (10,74 FPS) mais
+moins précis.
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.52\linewidth}\includegraphics[width=\linewidth]{p3_ablation.pdf}\caption{Ablation (barres : écart-type des graines).}\end{subfigure}\hfill
+\begin{subfigure}{0.46\linewidth}\includegraphics[width=\linewidth]{ap_par_classe.pdf}\caption{AP par classe : baseline et modèle final.}\end{subfigure}
+\begin{subfigure}{0.36\linewidth}\includegraphics[width=\linewidth]{final_matrice_confusion.png}\caption{Matrice de confusion normalisée (val).}\end{subfigure}\hfill
+\begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{final_exemples_predictions.jpg}\caption{Prédictions du modèle final sur 8 images de test tirées au hasard.}\end{subfigure}
+\caption{Comparaison des modèles. Les gains les plus nets concernent Fabrics, Other et Wood, les classes ciblées par le copier-coller.}
+\end{figure}
+
+%=====================================================
+\section{Optimisation embarquée}
+\textbf{Export et précision numérique.} Sur le PC, l'export NCNN FP16 garde la précision du modèle PyTorch (test 0,4829 contre
+0,4805 pour la baseline s0) et divise la taille par deux (5,9 Mo). L'INT8 (ONNX Runtime) fait perdre 0,002 de mAP et reste plus lent
+sur la Pi (5,4 FPS contre 10,4 en NCNN FP16) : il est \B{rejeté}.
+\textbf{Masques rapides.} Nous calculons chaque masque seulement dans sa boîte, au lieu de toute l'image. Le résultat est identique
+au pixel près, et la latence passe de 245 à 169~ms (p95).
+\textbf{Tour 1 — BOHB} (TPE + Hyperband \cite{bohb,hyperband}) sur les réglages NCNN et l'ordonnancement : 40 essais, 33 arrêtés
+tôt (20 $\rightarrow$ 60 $\rightarrow$ 150 images). Il a trouvé \texttt{winograd=0}, \texttt{sgemm=0}, 4 threads. \emph{Honnêteté :}
+les mesures de ce tour ont été \B{ralenties par un processus de test oublié} qui tournait sur la Pi. Après redémarrage, la même
+configuration donne $\approx$10,7 FPS au lieu de 8,1.
+\textbf{Tour 2 — MOTPE} \cite{motpe} multi-objectif : il minimise les J/image et maximise les FPS, sous contraintes
+(FPS $\geq$ 10,3, p95 $\leq$ 145~ms, prédictions identiques). Il part à chaud des essais du tour 1 \cite{transfer_hpo}, dans l'esprit de l'optimisation conjointe matériel--hyperparamètres \cite{salinas}. Au total,
+30 essais ; front de Pareto et hypervolume en figure~\ref{fig:tuners}. Pour le modèle final, le réglage du tour 1 reste le meilleur
+compromis FPS / marge.
+\textbf{Tour 3 — irace} \cite{irace} : une course itérée (Friedman + Nemenyi) sur un espace réduit. Résultat : \B{aucun gain}, le
+réglage actuel est conservé.
+\textbf{Tour 3 — élagage structuré} (Torch-Pruning, DepGraph \cite{depgraph}). Nous retirons les canaux de plus faible norme. Nous ne
+touchons ni à la tête de masques, ni à l'attention C2PSA, ni aux couches 0 à 3, que l'analyse de sensibilité a montrées fragiles.
+Les canaux sont \B{arrondis à 8}, la taille des paquets de NCNN FP16 : avec un arrondi à 4, la Pi n'allait pas plus vite. À 20~\%,
+le modèle passe de 10,36 à 9,00 GFLOPs et de 2,86 à 2,12~M paramètres. Après 60 epochs de réentraînement, il atteint 0,5425 en
+validation.
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{tuner1_convergence.pdf}\caption{Tour 1 : convergence du p95.}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{tuner2_pareto.pdf}\caption{Tour 2 : Pareto J/image -- FPS.}\end{subfigure}
+\begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{tour3_elagage_cout.pdf}\caption{Tour 3 : coût selon le ratio d'élagage (mesures sur la Pi).}\end{subfigure}\hfill
+\begin{subfigure}{0.36\linewidth}\includegraphics[width=\linewidth]{tuners_importance_parametres.pdf}\caption{Importance (PED-ANOVA \cite{pedanova}).}\end{subfigure}
+\caption{Les trois tours d'optimisation de l'exécution et du modèle.}
+\label{fig:tuners}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Perte de précision due à l'optimisation embarquée (déclarée). Modèle officiel = final élagué p20, NCNN FP16.}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+mask mAP50-95 & Final complet & Élagué p20 (officiel) & Écart\\
+\midrule
+Validation, PyTorch & 0,5445 & 0,5425 & $-0{,}002$\\
+Validation, NCNN FP16 (format déployé) & 0,5515 & 0,5370 & $-0{,}0145$\\
+Test, PyTorch & 0,5244 & 0,5059 & $-0{,}0185$\\
+Test, AP COCO du fichier soumis (pycocotools) & 0,5084 & 0,4991 & $-0{,}0093$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================
+\section{Résultats embarqués et Pareto}
+\begin{table}[h]
+\centering\small
+\caption{Mesure officielle \texttt{jury.sh} du modèle officiel p20 : Raspberry Pi 5, 640$\times$640, 4 threads, 300 images de test,
+20 images de chauffe hors statistiques, latence de bout en bout (lecture + réseau + NMS + masques).}
+\label{tab:jury}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+FPS & \B{11,06} (6/6 pts) & Latence p50 / p95 & 88,8 / \B{101,6} ms (4/4 pts)\\
+Réseau seul p50 & 82,0 ms & Puissance nette (PMIC) & 4,5--5,1 W\\
+Énergie par image & 0,41--0,46 J & FPS/W net & 2,2--2,4\\
+Température max & 77,4 °C & RAM du processus & 107 Mo\\
+Taille du modèle & 4,4 Mo (NCNN FP16) & Complexité & 9,0 GFLOPs, 2,12 M paramètres\\
+\midrule
+\multicolumn{4}{@{}l}{\B{Score embarqué (FPS + latence) : 10 / 10.} Pour comparaison, le modèle final complet : 10,6 FPS, p95 97--107 ms.}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Énergie.} Elle est mesurée par la puce \B{PMIC} de la Pi~5, en retranchant la puissance au repos (20~s mesurées avant chaque
+série). Nous n'avions \B{pas de wattmètre USB externe}. D'une mesure à l'autre, l'énergie varie d'environ $\pm$0,05 J/image.
+\textbf{Progression.} La Pi est passée de 4,7 à 11,06 FPS, et le p95 de 245 à 101,6 ms (figure~\ref{fig:pareto}). Le front de
+Pareto précision -- latence -- énergie relie toutes les configurations mesurées sur la vraie carte.
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.50\linewidth}\includegraphics[width=\linewidth]{pareto_officiel_precision_latence_energie.pdf}\caption{Pareto précision -- latence -- énergie (livrable).}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{pi_progression.pdf}\caption{Progression sur la Pi (en gris : mesures ralenties).}\end{subfigure}
+\caption{Résultats sur la Raspberry Pi 5.}
+\label{fig:pareto}
+\end{figure}
+
+%=====================================================
+\section{Monitoring et tableaux de bord}
+\textbf{Démo en direct} (\texttt{live\_server.py}, port 8080, sans internet). Elle affiche les FPS glissants, les latences p50/p95, le
+réseau seul, la puissance PMIC, l'énergie par image, la température, le bridage, le CPU, la RAM, la dernière image avec ses masques et
+4 courbes. \textbf{Vue jury} : un bouton lance \texttt{jury.sh}, et les résultats remplissent les mêmes tuiles, avec un bandeau
+« Score 10/10 ». \textbf{Live Monitor} : une simulation de drone sur une vidéo réelle de plage. La position x/y et la vitesse du drone
+viennent du vrai mouvement de la caméra, estimé une fois par corrélation de phase (20 m à environ 1,1 m/s) ; le fond est le panorama de
+la vidéo. \textbf{Une seule inférence} tourne à la fois : la démo, la simulation et la mesure s'excluent par un verrou.
+\textbf{Tableau de bord \texttt{tuner.html}} (sur le PC, hors ligne) : runs, convergence, mini-tuning, ablation, Pareto, tours 1 à 3
+et Automation Lab.
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\figopt{capture_demo_jury.jpg}{\linewidth}\caption{Démo en direct, vue jury (score 10/10).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\figopt{capture_live_monitor.jpg}{\linewidth}\caption{Live Monitor : vidéo, masques, vue 3D du drone.}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth,trim=0 0 0 0,clip]{capture_tuner_haut.jpg}\caption{Tableau de bord \texttt{tuner.html} (runs, convergence).}\end{subfigure}\hfill
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{capture_tuner_tour3.jpg}\caption{\texttt{tuner.html}, section tour 3 (élagage).}\end{subfigure}
+\caption{Interfaces de monitoring (captures réelles).}
+\end{figure}
+
+%=====================================================
+\section{Automatisation : agent scientifique n8n (P6)}
+Le tableau de bord envoie la demande au \textbf{Lab API} local (127.0.0.1:8787), qui la transmet à \textbf{n8n} (webhook). Le
+workflow enchaîne les étapes suivantes : validation de la demande (640$\times$640, batch 1), santé de la Pi, planification
+(moteurs $\times$ précisions $\times$ threads $\times$ répétitions), boucle de mesures une par une (attente si la température dépasse
+70~°C, arrêt à 80~°C, attente si une simulation tourne), précision en validation, puis analyse (statistiques, ablations, Pareto à trois
+objectifs, recommandation). Un second workflow gère les erreurs. Les règles de l'agent : uniquement des mesures réelles (valeur nulle
+si non mesurée), une mesure à la fois (verrou), aucune clé SSH dans n8n ni dans le navigateur, aucune modification du système.
+La campagne automatique (7 configurations) recommande ainsi : le plus rapide, YOLO11n NCNN FP16 (10,4 FPS) ; le plus économe,
+YOLO26n NCNN FP16 ; l'équilibré, le modèle final NCNN FP16.
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{p6_workflow_n8n.png}\caption{Workflow de l'agent (n8n).}\end{subfigure}\hfill
+\begin{subfigure}{0.36\linewidth}\includegraphics[width=\linewidth]{p6_pareto_agent.png}\caption{Pareto calculé automatiquement par l'agent.}\end{subfigure}
+\caption{Agent scientifique : workflow et résultat d'une campagne réelle.}
+\end{figure}
+
+%=====================================================
+\section{Conclusion, limites et perspectives}
+Nous livrons une chaîne complète, des données à la carte embarquée : split groupé sans fuite, équilibrage, professeur SAM~2 (le
+copier-coller est retenu, le raffinement rejeté sur mesure), tuning, modèle final à 0,5244 en test, puis un modèle élagué à
+\B{11,06 FPS et 10/10} sur la Raspberry Pi~5, avec une perte de précision déclarée. Tout est reproductible : scripts numérotés,
+\texttt{record.json}, graines, versions, historiques des tuners, livrables \texttt{.pt}, \texttt{.onnx} et NCNN.
+\textbf{Limites.} Le copier-coller seul reste dans le bruit. Le gain final mêle plusieurs facteurs. Le modèle final et p20 n'ont été
+entraînés qu'avec une graine. L'énergie est mesurée par le PMIC, pas par un wattmètre externe. La Pi atteint environ 78--80~°C sur de
+longues séries. \textbf{Perspectives.} Séparer les effets par graines, distiller SAM~2 directement dans l'élève, essayer un INT8
+calibré dans NCNN, et tester sur un vrai vol de drone.
+
+\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\small
+\bibitem{ultralytics} G.~Jocher, J.~Qiu, A.~Chaurasia. Ultralytics YOLO (YOLO11, YOLO26). \url{https://github.com/ultralytics/ultralytics}, 2025.
+\bibitem{sam2} N.~Ravi \emph{et al.} SAM 2 : Segment Anything in Images and Videos. arXiv:2408.00714, 2024.
+\bibitem{ncnn} Tencent. ncnn : high-performance neural network inference framework. \url{https://github.com/Tencent/ncnn}.
+\bibitem{optuna} T.~Akiba \emph{et al.} Optuna : A Next-generation Hyperparameter Optimization Framework. KDD, 2019.
+\bibitem{tpe} J.~Bergstra, R.~Bardenet, Y.~Bengio, B.~Kégl. Algorithms for Hyper-Parameter Optimization. NeurIPS, 2011.
+\bibitem{motpe} Y.~Ozaki \emph{et al.} Multiobjective Tree-Structured Parzen Estimator. JAIR 73, 2022.
+\bibitem{pedanova} S.~Watanabe, A.~Bansal, F.~Hutter. PED-ANOVA : Efficiently Quantifying Hyperparameter Importance in Arbitrary Subspaces. IJCAI, 2023.
+\bibitem{depgraph} G.~Fang \emph{et al.} DepGraph : Towards Any Structural Pruning. CVPR, 2023.
+\bibitem{lvis} A.~Gupta, P.~Dollár, R.~Girshick. LVIS : A Dataset for Large Vocabulary Instance Segmentation (repeat factor sampling). CVPR, 2019.
+\bibitem{copypaste} G.~Ghiasi \emph{et al.} Simple Copy-Paste is a Strong Data Augmentation Method for Instance Segmentation. CVPR, 2021.
+\bibitem{bohb} S.~Falkner, A.~Klein, F.~Hutter. BOHB : Robust and Efficient Hyperparameter Optimization at Scale. ICML, 2018.
+\bibitem{hyperband} L.~Li \emph{et al.} Hyperband : A Novel Bandit-Based Approach to Hyperparameter Optimization. JMLR 18, 2018.
+\bibitem{transfer_hpo} Y.~Li \emph{et al.} TransBO : Hyperparameter Optimization via Two-Phase Transfer Learning. KDD, 2022.
+\bibitem{salinas} D.~Salinas \emph{et al.} A Multi-Objective Perspective on Jointly Tuning Hardware and Hyperparameters. ICLR NAS Workshop, 2021.
+\bibitem{irace} M.~López-Ibáñez \emph{et al.} The irace package : Iterated racing for automatic algorithm configuration. Operations Research Perspectives 3, 2016.
+\end{thebibliography}
+\end{document}
