@@ -101,11 +101,24 @@ def ssh(cmd, timeout=60):
 
 
 # ---------------------------------------------------------------------------------------------------------
+_SIM = {"t": 0.0, "v": None}
+
+
+def pi_simulation():
+    """Mode simulation drone (Live Monitor) actif sur la Pi ? (verrou de l'appareil ; résultat gardé 10 s en cache)"""
+    if time.time() - _SIM["t"] > 10:
+        rc, out = ssh("[ -f /tmp/grn_simulation.lock ] && pgrep -f '[l]ive/live_server.py' >/dev/null && echo SIM=1 || echo SIM=0", timeout=8)
+        _SIM.update(t=time.time(), v=("SIM=1" in out) if rc == 0 else None)
+    return _SIM["v"]
+
+
 def health():
     """Santé réelle de la Pi (rien n'est inventé : null si non mesuré)."""
     rc, out = ssh("vcgencmd measure_temp; vcgencmd get_throttled; vcgencmd measure_clock arm; "
                   "grep MemAvailable /proc/meminfo; cut -d' ' -f1 /proc/loadavg; pgrep -c chromium; "
-                  "pgrep -c -f '[b]ench_pi.py'; cat /sys/devices/platform/cooling_fan/hwmon/*/fan1_input 2>/dev/null || echo na",
+                  "pgrep -c -f '[b]ench_pi.py'; "
+                  "( [ -f /tmp/grn_simulation.lock ] && pgrep -f '[l]ive/live_server.py' >/dev/null && echo SIM=1 || echo SIM=0 ); "
+                  "cat /sys/devices/platform/cooling_fan/hwmon/*/fan1_input 2>/dev/null || echo na",
                   timeout=20)
     if rc != 0:
         return {"connexion": False, "ok": False, "raison": "Pi injoignable en SSH"}
@@ -116,6 +129,8 @@ def health():
     thr_i = int(thr, 16) if thr else None
     mhz = int(g(r"frequency\(0\)=(\d+)", out)) / 1e6 if g(r"frequency\(0\)=(\d+)", out) else None
     ram = int(g(r"MemAvailable:\s+(\d+)", out)) / 1024 if g(r"MemAvailable:\s+(\d+)", out) else None
+    sim = "SIM=1" in out                 # verrou de l'appareil posé par live_server.py pendant la simulation drone
+    v = [x for x in v if not x.startswith("SIM=")]
     tail = [x for x in v if x.strip()][-4:]
     load, chrom, bench, fan = (tail + [None] * 4)[:4]
     h = {"connexion": True, "temp_c": temp, "throttled": thr,
@@ -123,6 +138,7 @@ def health():
          "sous_tension": bool(thr_i & 0x1) if thr_i is not None else None,
          "cpu_mhz": round(mhz) if mhz else None, "ram_libre_mo": round(ram) if ram else None,
          "charge_1min": float(load) if load else None, "chromium": int(chrom or 0), "mesure_en_cours_sur_pi": int(bench or 0),
+         "simulation_en_cours": sim,
          "ventilateur_tr_min": int(fan) if fan and fan.isdigit() else None, "verrou_pc": lock.locked()}
     reasons = []
     if h["sous_tension"] or h["bridage_actif"]:
@@ -133,6 +149,8 @@ def health():
         reasons.append("Chromium ouvert sur la Pi")
     if h["mesure_en_cours_sur_pi"]:
         reasons.append("une autre mesure tourne déjà sur la Pi (tuner ?)")
+    if sim:
+        reasons.append("simulation drone en cours (Live Monitor) : une seule inférence à la fois, mesure reportée")
     h["ok"] = not reasons
     h["raison"] = "; ".join(reasons) or "OK"
     h["action"] = "refroidir" if (temp is not None and temp >= T_COOL and len(reasons) == 1) else ("attendre" if reasons else "go")
@@ -164,11 +182,11 @@ def run_one(c, exp_id):
         # verrou partagé avec les autres outils : on attend qu'aucune autre mesure ne tourne sur la Pi (max 20 min)
         for _ in range(80):
             h = health()
-            if h.get("connexion") and not h.get("mesure_en_cours_sur_pi") and not h.get("chromium"):
+            if h.get("connexion") and not h.get("mesure_en_cours_sur_pi") and not h.get("chromium") and not h.get("simulation_en_cours"):
                 break
             time.sleep(15)
         else:
-            return {"ok": False, "erreur": "Pi occupée (autre mesure ou Chromium) depuis plus de 20 min"}
+            return {"ok": False, "erreur": "Pi occupée (autre mesure, Chromium ou simulation drone) depuis plus de 20 min"}
         name = "lab_%s_%s_t%d_r%d" % (exp_id[:8], c["id"], c["threads"], c["rep"])
         tuned = "--winograd 0 --sgemm 0" if c["moteur"] == "ncnn" and c["precision"] != "INT8" else ""
         prec = "--fp16 0" if c["precision"] == "FP32" else ""
@@ -229,7 +247,7 @@ def accuracy(model_dir, n=100):
     try:
         for _ in range(80):
             h = health()
-            if h.get("connexion") and not h.get("mesure_en_cours_sur_pi"):
+            if h.get("connexion") and not h.get("mesure_en_cours_sur_pi") and not h.get("simulation_en_cours"):
                 break
             time.sleep(15)
         name = "lab_acc_" + model_dir.replace(".", "_")
@@ -479,7 +497,8 @@ def python_orchestrator(exp_id, cfg):
                 h = health()
                 if h.get("ok") or not h.get("connexion"):
                     break
-                set_status("Refroidissement" if h["action"] == "refroidir" else "En cours")
+                set_status("Refroidissement" if h["action"] == "refroidir" else
+                           ("En attente (simulation)" if h.get("simulation_en_cours") else "En cours"))
                 log("Attente : %s" % h["raison"], "avertissement")
                 time.sleep(20)
             set_status("En cours", current=c)
@@ -585,9 +604,11 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/status"):
+            sim = pi_simulation()
             with state_lock:
                 s = {k: STATE[k] for k in ("status", "experiment_id", "mode", "progress", "current", "started", "ended", "config")}
                 s["logs"] = STATE["logs"][-60:]
+                s["pi_simulation"] = sim
                 s["results"] = [dict(r, latences_brutes_ms=None) for r in STATE["results"]]
                 s["accuracy"] = STATE["accuracy"]
                 s["analysis"] = STATE["analysis"]

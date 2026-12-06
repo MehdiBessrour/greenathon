@@ -224,6 +224,72 @@
           },
           "conditions": [
             {
+              "id": "Simulation drone en cours ?",
+              "leftValue": "={{ $json.simulation_en_cours }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Simulation drone en cours ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2090,
+        160
+      ],
+      "id": "Simulation_drone_en_cours_?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/log",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({msg: \"n8n : simulation drone (Live Monitor) en cours sur la Pi, mesure reportée (une seule inférence à la fois)\", niveau: \"info\", status: \"En attente (simulation)\"}) }}"
+      },
+      "name": "Journal : simulation en cours",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2090,
+        -60
+      ],
+      "id": "Journal_:_simulation_en_cours"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "name": "Attendre 30 s (simulation)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2310,
+        -60
+      ],
+      "id": "Attendre_30_s_(simulation)",
+      "webhookId": "grn-wait-sim"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
               "id": "Refroidir ? (>= 70 °C)",
               "leftValue": "={{ $json.temp_c }}",
               "operator": {
@@ -494,7 +560,47 @@
       "main": [
         [
           {
+            "node": "Simulation drone en cours ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulation drone en cours ?": {
+      "main": [
+        [
+          {
+            "node": "Journal : simulation en cours",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Refroidir ? (>= 70 °C)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Journal : simulation en cours": {
+      "main": [
+        [
+          {
+            "node": "Attendre 30 s (simulation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre 30 s (simulation)": {
+      "main": [
+        [
+          {
+            "node": "Température / santé",
             "type": "main",
             "index": 0
           }

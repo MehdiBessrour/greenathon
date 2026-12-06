@@ -696,7 +696,8 @@ async function labStatus() {
   try { s = await (await fetch(LAB + "/api/status", { cache: "no-store" })).json(); }
   catch (e) { $("#labStatus").className = "pill warn"; $("#labStatus").textContent = "Lab API non joignable — lancer : python work/automation/lab_api.py"; return; }
   $("#labStatus").className = "pill " + (LAB_COL[s.status] || "warn");
-  $("#labStatus").textContent = "Agent : " + s.status + (s.mode ? " (" + s.mode + ")" : "");
+  $("#labStatus").textContent = "Agent : " + s.status + (s.mode ? " (" + s.mode + ")" : "") +
+    (s.pi_simulation ? " · Pi : simulation drone en cours (Live Monitor), mesures bloquées" : s.pi_simulation === false ? " · Pi : libre" : "");
   const [d, n] = s.progress || [0, 0];
   $("#labBar").style.width = (n ? 100 * d / n : 0) + "%";
   $("#labInfo").textContent = s.experiment_id ? `Expérience ${s.experiment_id} · ${d}/${n} mesures` +

@@ -62,6 +62,21 @@ NCNN FP16 avec 2, 3 et 4 threads (300 images), ONNX INT8 avec 4 threads, puis 5 
   `cd ~/grn && rm -rf model_final && cp -r model_full model_final`
 - Repasser au modèle élagué : `cd ~/grn && rm -rf model_final && cp -r model_p20 model_final`
 
+## Simulation drone en temps réel (Live Monitor)
+
+1. Lancer la démo : `cd ~/grn && setsid nohup ~/grn/venv/bin/python live/live_server.py --run final_sam2cp_e120_p20 > resultats/live_server.log 2>&1 &`
+2. Depuis un PC (même wifi) : ouvrir `http://IP_DE_LA_PI:8080/`, puis cliquer sur **Live Monitor** (ou aller directement sur `/simulation`).
+- Source : la vidéo `~/grn/videos/plage.mp4`, copiée depuis `~/Downloads/video` (640x640, 9 images/s, 18 s), lue au rythme réel de la vidéo.
+- Position x/y et vitesse du drone : le **vrai mouvement de la caméra** dans la vidéo. Il est calculé une fois par corrélation de phase
+  (`scripts/24_sim_trajectory.py`) et gardé en cache dans `videos/plage_trajectory.json` : 20 m parcourus, environ 1,1 m/s, à l'échelle de 2 cm/px.
+- Fond de la vue 3D : le **panorama de la vidéo** (`videos/plage_panorama.jpg`). La trajectoire est tracée en jaune.
+- **Une seule inférence à la fois.** Quand le Live Monitor est ouvert, la « segmentation des déchets en direct » (page `/`)
+  est coupée : un bandeau l'indique. Elle reprend 4 s après la fermeture du Live Monitor.
+  Le verrou `/tmp/grn_simulation.lock` empêche l'agent n8n de lancer une mesure pendant la simulation.
+  `jury.sh` arrête la démo (et donc la simulation) avant de mesurer.
+- Pendant la simulation, les FPS affichés sont plus bas (environ 4–5), à cause de l'envoi des deux images (originale et masques)
+  au navigateur. Ce ne sont **pas** les mesures du jury : elles se font avec `jury.sh`.
+
 ## Avant le jury (IMPORTANT)
 
 1. **Redémarrer la Pi** juste avant la mesure (`sudo reboot`), puis attendre 1 minute.
