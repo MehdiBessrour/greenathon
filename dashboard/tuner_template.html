@@ -181,6 +181,16 @@ pre{padding:14px;border-left:3px solid var(--accent)}footer{padding:16px}
   <div class="scroll" style="margin-top:12px"><table id="p2tab"></table></div>
 </section>
 
+<section>
+  <h2>4 quater. Tour 3 — irace (exécution) et élagage structuré (modèle)</h2>
+  <p class="hint">Exécution : course itérée (irace / F-Race, Friedman + Nemenyi) sur un espace réduit hérité des tours 1-2. Modèle : élagage structuré des canaux (Torch-Pruning, DepGraph), tête de masques, attention C2PSA et couches 0-3 non élaguées, canaux multiples de 8 (paquets NCNN FP16), réentraînement sur sam2cp. Choix sur la VALIDATION ; test pour le rapport uniquement.</p>
+  <div id="t3dec"></div>
+  <div class="chart" id="t3bars"></div>
+  <div class="scroll" style="margin-top:12px"><table id="t3cout"></table></div>
+  <div class="scroll" style="margin-top:12px"><table id="t3race"></table></div>
+  <div class="scroll" style="margin-top:12px"><table id="t3acc"></table></div>
+</section>
+
 <section id="lab">
   <h2>6. Automation Lab — agent scientifique n8n (P6)</h2>
   <p class="hint">Le tableau de bord parle au « Lab API » local (127.0.0.1:8787), qui confie la campagne à n8n (orchestrateur) ; n8n pilote la Raspberry Pi via le Lab API (aucune clé ni identifiant dans le navigateur ou dans n8n). Mesures réelles, une à la fois, 640x640, batch 1 ; refroidissement à 70 °C, arrêt de sécurité à 80 °C ; choix sur la validation.</p>
@@ -600,6 +610,41 @@ function drawPiTune() {
       keys.map(k => `<td>${r.params[k]}</td>`).join("") + "</tr>").join("") + "</tbody>";
 }
 
+/* --- 4 quater. Tour 3 ----------------------------------------------------------------------------- */
+function drawTour3() {
+  const T = DATA.tour3;
+  $("#t3bars").innerHTML = "";
+  if (!T) { $("#t3bars").innerHTML = '<div class="empty">Tour 3 pas encore mesuré.</div>'; return; }
+  $("#t3dec").innerHTML = `<p><b>irace (exécution)</b> : ${T.irace}</p><p><b>Décision</b> : ${T.decision}</p>`;
+  // barres : latence réseau p50 sur la Pi selon le ratio (canaux par 4 vs par 8)
+  const rows = T.cout, W = 900, H = 260, m = { l: 56, r: 20, t: 14, b: 40 };
+  const vals = rows.flatMap(r => [r.reseau4, r.reseau8]).filter(v => v != null);
+  const ys = nice(0, Math.max(...vals) * 1.1, 5), bw = (W - m.l - m.r) / rows.length;
+  const Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Latence réseau selon le ratio d'élagage" }, $("#t3bars"));
+  ys.ticks.forEach(v => { el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    const t = el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: css("--text-muted") }, svg); t.textContent = v; });
+  rows.forEach((r, i) => {
+    [["reseau4", "--text-muted"], ["reseau8", "--accent"]].forEach(([k, c], j) => {
+      if (r[k] == null) return;
+      const x = m.l + i * bw + bw * 0.18 + j * bw * 0.33;
+      const b = el("rect", { x, y: Y(r[k]), width: bw * 0.3, height: Y(ys.a) - Y(r[k]), rx: 3, fill: css(c) }, svg);
+      b.addEventListener("mousemove", ev => showTip(ev, `<b>${r.nom}</b><div class="row"><span>${k === "reseau4" ? "canaux par 4" : "canaux par 8"}</span><span>${fmt(r[k], 1)} ms</span></div>`));
+      b.addEventListener("mouseleave", hideTip);
+      const t = el("text", { x: x + bw * 0.15, y: Y(r[k]) - 4, "text-anchor": "middle", "font-size": 11, fill: css("--text") }, svg); t.textContent = fmt(r[k], 1);
+    });
+    const t = el("text", { x: m.l + (i + 0.5) * bw, y: H - 18, "text-anchor": "middle", "font-size": 12, fill: css("--text") }, svg); t.textContent = r.nom;
+  });
+  const lg = el("text", { x: m.l, y: H - 2, "font-size": 11, fill: css("--text-muted") }, svg);
+  lg.textContent = "Latence du réseau p50 sur la Pi (ms) — gris : canaux arrondis à 4 ; couleur : arrondis à 8 (poids non réentraînés, 150 images val x 2)";
+  $("#t3cout").innerHTML = "<thead><tr><th class='l'>Ratio</th><th>GFLOPs</th><th>Paramètres</th><th>Réseau p50, par 4 (ms)</th><th>Réseau p50, par 8 (ms)</th><th>J/image (par 8)</th></tr></thead><tbody>" +
+    rows.map(r => `<tr><td class='l'>${r.nom}</td><td>${fmt(r.gflops, 2)}</td><td>${r.params}</td><td>${r.reseau4 == null ? "—" : fmt(r.reseau4, 1)}</td><td>${fmt(r.reseau8, 1)}</td><td>${fmt(r.j8, 3)}</td></tr>`).join("") + "</tbody>";
+  $("#t3race").innerHTML = "<thead><tr><th class='l'>Course finale sur la Pi (2 x 300 val, médianes)</th><th>FPS</th><th>p95 (ms)</th><th>J/image</th><th>W net</th><th>T max (°C)</th></tr></thead><tbody>" +
+    T.course.map(r => `<tr><td class='l'>${r.nom}</td><td>${fmt(r.fps, 2)}</td><td>${fmt(r.p95, 1)}</td><td>${fmt(r.j_img, 3)}</td><td>${fmt(r.w_net, 2)}</td><td>${fmt(r.temp_max, 1)}</td></tr>`).join("") + "</tbody>";
+  $("#t3acc").innerHTML = "<thead><tr><th class='l'>Précision (mAP50-95 masques)</th><th>Final</th><th>Élagué 20 %</th><th>Écart</th></tr></thead><tbody>" +
+    T.precision.map(r => `<tr><td class='l'>${r.nom}</td><td>${fmt(r.final, 4)}</td><td>${fmt(r.p20, 4)}</td><td>${fmt(r.p20 - r.final, 4)}</td></tr>`).join("") + "</tbody>";
+}
+
 /* --- 4 ter. Tuner Pi tour 2 ---------------------------------------------------------------------- */
 function drawPiTune2() {
   const P = DATA.pitune2, b1 = $("#p2front"), b2 = $("#p2hv");
@@ -746,7 +791,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw
 
 function drawAll() {
   $("#gen").textContent = DATA.generated ? `Données intégrées le ${DATA.generated} · ${RUNS.length} runs · ${PI.length} mesures Pi` : "";
-  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawPiTune(); drawPiTune2(); drawFlow();
+  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawPiTune(); drawPiTune2(); drawTour3(); drawFlow();
 }
 drawAll();
 </script>

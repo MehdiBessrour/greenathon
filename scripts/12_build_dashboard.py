@@ -80,7 +80,37 @@ if os.path.exists(pp2):
     except Exception:
         pass
 
-data = {"runs": runs, "pi": pi, "quant": quant, "tune": tune, "pitune": pitune, "pitune2": pitune2,
+# Tour 3 (irace + élagage) : uniquement des valeurs mesurées (runs_prune/, runs_pi_tuner_r3/)
+tour3 = None
+try:
+    PR = os.path.join(WORK, "runs_prune")
+    v4 = json.load(open(os.path.join(PR, "pi_vitesse_sans_ft", "summary.json")))["resultats"]
+    v8 = json.load(open(os.path.join(PR, "pi_vitesse_r8_sans_ft", "summary.json")))["resultats"]
+    c2 = json.load(open(os.path.join(PR, "pi_course2", "summary.json")))["resultats"]
+    pt = json.load(open(os.path.join(PR, "p20", "precision_pt_val_test.json")))
+    nc = json.load(open(os.path.join(PR, "p20", "precision_ncnn_val.json")))
+    cout = [{"nom": "Final (0 %)", "gflops": 10.36, "params": "2,86 M", "reseau4": v4["model_final"]["reseau_p50"],
+             "reseau8": v8["model_final"]["reseau_p50"], "j8": v8["model_final"]["j_img"]}]
+    for r in (20, 30, 40):
+        st = json.load(open(os.path.join(PR, "p%d" % r, "stats.json")))
+        cout.append({"nom": "Élagué %d %%" % r, "gflops": st["GFLOPs_apres"], "params": "−%.1f %%" % st["reduction_params_pct"],
+                     "reseau4": (v4.get("model_p%d_noft" % r) or {}).get("reseau_p50"),
+                     "reseau8": v8["model_p%dr8_noft" % r]["reseau_p50"], "j8": v8["model_p%dr8_noft" % r]["j_img"]})
+    tour3 = {"cout": cout,
+             "course": [dict(nom="Final (modèle officiel)", **{k: c2["model_final"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")}),
+                        dict(nom="Élagué 20 %, réentraîné 60 epochs", **{k: c2["model_p20"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")})],
+             "precision": [{"nom": "Validation, PyTorch (critère écrit : ≥ 0,540)", "final": pt["final_val"], "p20": pt["p20_ft60_val"]},
+                           {"nom": "Validation, NCNN FP16 (format déployé)", "final": nc["final"], "p20": nc["p20"]},
+                           {"nom": "Test, PyTorch (rapport seulement)", "final": pt["final_test"], "p20": pt["p20_ft60_test"]}],
+             "irace": "aucun gain : réglage actuel 10,54-10,55 FPS / p95 104-105 ms, élite du tour 2 10,54-10,57 FPS / p95 102-107 ms "
+                      "(300 images val, 2 passages) ; pi_tuner_best.yaml inchangé.",
+             "decision": "model_final reste le modèle officiel. L'élagué 20 % respecte les critères écrits (val PyTorch 0,5425, FPS, p95, "
+                         "énergie, température) mais perd 0,0145 de mAP val dans le format NCNN déployé (3 fois la tolérance de 0,005). "
+                         "Il reste disponible en option (~/grn/model_p20 : +5 % de FPS, −12 % d'énergie)."}
+except Exception as e:
+    print("tour 3 non inclus :", e)
+
+data = {"tour3": tour3, "runs": runs, "pi": pi, "quant": quant, "tune": tune, "pitune": pitune, "pitune2": pitune2,
         "generated": datetime.datetime.now().strftime("%d/%m/%Y %H:%M")}
 html = open(TPL, encoding="utf-8").read()
 start, end = html.index("/*__DATA__*/"), html.index("/*__END__*/")
