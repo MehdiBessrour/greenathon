@@ -3,6 +3,16 @@
 Segmentation d'instances des déchets côtiers (7 classes : Cardboar, Fabrics, Glass, Metal, Other, Plastic, Wood)
 sur images de drone, avec déploiement temps réel sur **Raspberry Pi 5**.
 
+## Modèle officiel et soumission (6 décembre)
+
+- **Modèle officiel : `final_sam2cp_e120_p20`.** C'est un YOLO11n-seg entraîné avec le copier-coller SAM 2 et les hyperparamètres du mini-tuning,
+  puis élagué de 20 % (Torch-Pruning) et réentraîné 60 epochs. Le même modèle sert pour la soumission et sur la Raspberry Pi 5.
+- Soumission P4 : `submission/chameleons_predictions.json`. Test : mask mAP50-95 0,5059, mIoU 0,5969, COCO AP 0,4991.
+- Pi 5 (NCNN FP16, 640x640, `jury.sh`) : 11,06 FPS, p95 101,6 ms, 77,4 °C, 10/10.
+- Référence non élaguée `final_sam2cp_e120` : test 0,5244 ; fichier `submission/chameleons_predictions_full_reference.json`, pour le rapport uniquement.
+- Perte due à l'optimisation embarquée : `reports/p5_perte_optimisation_embarquee.md`. Résultats P4 : `reports/p4_resultats_test.md`.
+- Pour recharger le `.pt` élagué, il faut `scripts/prune_utils.py` (`import prune_utils` avant `YOLO(...)`).
+
 ## Contenu
 
 | Dossier | Contenu |
