@@ -1,0 +1,74 @@
+{
+  "nom": "pt_02",
+  "pipeline": false,
+  "fastmask": true,
+  "options_ncnn": {
+    "winograd": 0,
+    "sgemm": 0,
+    "packing": 0,
+    "fp16": 1,
+    "powersave": 0,
+    "blocktime": 20,
+    "cv_threads": 2,
+    "fp16_arith": 0,
+    "lightmode": 0,
+    "pool": 0
+  },
+  "post_traitement": {
+    "conf": 0.214,
+    "nms_iou": 0.576,
+    "max_det": 100,
+    "mask_thr": 0.486,
+    "interp": "nearest"
+  },
+  "backend": "ncnn",
+  "modele": "model_ncnn",
+  "threads": 3,
+  "fp16": true,
+  "images": 100,
+  "inferences": 100,
+  "duree_s": 106.8,
+  "chauffe": {
+    "inferences": 10,
+    "duree_ms": 10741.2
+  },
+  "taille_modele_Mo": 5.85,
+  "ram_rss_Mo": 375.4,
+  "latence_reseau_ms": {
+    "moyenne": 1053.3,
+    "p50": 1052.3,
+    "p95": 1060.0
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 1064.8,
+    "p50": 1063.7,
+    "p95": 1072.0
+  },
+  "fps_bout_en_bout": 0.94,
+  "puissance_W": {
+    "repos": 2.71,
+    "bench": 5.72,
+    "nette": 3.0,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": 3.205,
+  "fps_par_watt_net": 0.31,
+  "fps_par_watt_total": 0.16,
+  "temperature_max_c": 74.7,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 0.9,
+    "10": 0.9,
+    "20": 1.0,
+    "30": 0.9,
+    "40": 0.9,
+    "50": 1.0,
+    "60": 0.9,
+    "70": 0.9,
+    "80": 1.0,
+    "90": 0.9,
+    "100": 1.04
+  }
+}

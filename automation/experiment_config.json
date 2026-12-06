@@ -1,0 +1,15 @@
+{
+  "image_size": 640,
+  "batch_size": 1,
+  "warmup_iterations": 5,
+  "images_per_run": 30,
+  "repetitions": 1,
+  "engines": [
+    "onnx",
+    "ncnn"
+  ],
+  "threads": [
+    4
+  ],
+  "budget_minutes": 20.0
+}

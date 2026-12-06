@@ -1,0 +1,8 @@
+experiment_id,config,moteur,precision,threads,repetition,nom,ok,fps,lat_moyenne_ms,lat_p50_ms,lat_p95_ms,lat_min_ms,lat_max_ms,lat_reseau_p50_ms,puissance_nette_w,j_par_image,fps_par_watt,temp_max_c,ram_pic_mo,taille_modele_mo,cv_latence,erreur
+20261206-025705-d654f4,final_ncnn_fp16,ncnn,FP16,4,0,lab_20261206_final_ncnn_fp16_t4_r0,True,10.19,98.1,93.4,125.0,92.4,129.4,86.8,3.5,0.344,2.91,68.1,91.8,5.85,0.099,
+20261206-025705-d654f4,yolo11n_ncnn_fp16,ncnn,FP16,4,0,lab_20261206_yolo11n_ncnn_fp16_t4_r0,True,10.42,96.0,93.3,121.5,92.6,137.1,86.6,5.59,0.537,1.86,69.2,91.5,5.85,0.096,
+20261206-025705-d654f4,yolo11n_ncnn_fp32,ncnn,FP32,4,0,lab_20261206_yolo11n_ncnn_fp32_t4_r0,True,4.12,242.5,237.4,270.6,235.0,272.7,230.9,5.03,1.22,0.82,76.3,122.9,11.53,0.049,
+20261206-025705-d654f4,yolo11n_onnx_fp32,onnx,FP32,4,0,lab_20261206_yolo11n_onnx_fp32_t4_r0,True,4.94,202.4,197.0,228.3,194.9,249.4,189.1,5.5,1.114,0.9,76.3,198.4,11.69,0.062,
+20261206-025705-d654f4,yolo11n_onnx_int8,onnx,INT8,4,0,lab_20261206_yolo11n_onnx_int8_t4_r0,True,5.42,184.5,182.8,202.2,181.4,210.3,174.8,4.2,0.774,1.29,73.0,220.3,3.56,0.033,
+20261206-025705-d654f4,yolo26n_ncnn_fp16,ncnn,FP16,4,0,lab_20261206_yolo26n_ncnn_fp16_t4_r0,True,9.79,102.2,96.8,121.7,90.3,171.2,89.8,3.32,0.339,2.95,70.3,104.8,5.56,0.148,
+20261206-025705-d654f4,yolo26n_ncnn_int8,ncnn,INT8,4,0,lab_20261206_yolo26n_ncnn_int8_t4_r0,True,7.9,126.5,130.5,142.0,111.7,161.8,123.8,3.0,0.379,2.64,68.6,158.8,2.91,0.089,

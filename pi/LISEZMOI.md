@@ -52,6 +52,21 @@ cd ~/grn && bash run_all.sh
 NCNN FP16 avec 2, 3 et 4 threads (300 images), ONNX INT8 avec 4 threads, puis 5 min en continu
 (chauffe et bridage). Résultats : `resultats/*/summary.json` + tableau récapitulatif.
 
+## Avant le jury (IMPORTANT)
+
+1. **Redémarrer la Pi** juste avant la mesure (`sudo reboot`), puis attendre 1 minute.
+2. Ne **rien ouvrir sur la Pi** : pas de Chromium, pas de terminal graphique inutile. Regarder la démo depuis
+   un PC ou un téléphone (http://IP_DE_LA_PI:8080/).
+3. Lancer `bash ~/grn/jury.sh` : il vérifie tout seul qu'aucun autre calcul ne tourne, que la charge CPU au repos
+   est < 0,5 et que la température est < 65 °C (il attend jusqu'à 60 s sinon), puis mesure.
+
+Pourquoi : le 5 décembre au soir, un **programme de test resté actif en arrière-plan** (un essai lancé par SSH
+dont la connexion avait été coupée, qui continuait de calculer sans fin) occupait environ 3 cœurs.
+Toutes nos mesures entre 20h47 et le redémarrage ont été ralenties : réseau 110–140 ms au lieu de 84 ms,
+6 à 8 FPS au lieu de 10,7. Après redémarrage : **10,74 FPS, p95 95 ms (10/10 pts)**.
+À retenir : un programme lancé par SSH peut **survivre** à la coupure de la connexion ; un redémarrage remet
+la Pi dans un état propre.
+
 ## 5. Conditions de mesure (à respecter)
 
 - **Ventilateur (Active Cooler) branché** : sans lui, la Pi atteint 83–85 °C au repos et se bride.

@@ -1,0 +1,47 @@
+[
+  {
+    "t": "2026-12-06 02:57:05",
+    "niveau": "info",
+    "msg": "Campagne 20261206-025705-d654f4 confiée à n8n (webhook)"
+  },
+  {
+    "t": "2026-12-06 02:57:05",
+    "niveau": "info",
+    "msg": "Plan (n8n) : 7 mesures"
+  },
+  {
+    "t": "2026-12-06 02:57:20",
+    "niveau": "info",
+    "msg": "final_ncnn_fp16 t4 r0 : FPS 10.19, p95 125 ms"
+  },
+  {
+    "t": "2026-12-06 02:57:34",
+    "niveau": "info",
+    "msg": "yolo11n_ncnn_fp16 t4 r0 : FPS 10.42, p95 122 ms"
+  },
+  {
+    "t": "2026-12-06 02:57:53",
+    "niveau": "info",
+    "msg": "yolo11n_ncnn_fp32 t4 r0 : FPS 4.12, p95 271 ms"
+  },
+  {
+    "t": "2026-12-06 02:58:12",
+    "niveau": "info",
+    "msg": "yolo11n_onnx_fp32 t4 r0 : FPS 4.94, p95 228 ms"
+  },
+  {
+    "t": "2026-12-06 02:58:30",
+    "niveau": "info",
+    "msg": "yolo11n_onnx_int8 t4 r0 : FPS 5.42, p95 202 ms"
+  },
+  {
+    "t": "2026-12-06 02:58:44",
+    "niveau": "info",
+    "msg": "yolo26n_ncnn_fp16 t4 r0 : FPS 9.79, p95 122 ms"
+  },
+  {
+    "t": "2026-12-06 02:59:00",
+    "niveau": "info",
+    "msg": "yolo26n_ncnn_int8 t4 r0 : FPS 7.90, p95 142 ms"
+  }
+]

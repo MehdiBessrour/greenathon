@@ -53,6 +53,9 @@ ap.add_argument("--powersave", type=int, default=0, help="cœurs utilisés : 0 =
 ap.add_argument("--blocktime", type=int, default=20, help="attente active OpenMP en ms (NCNN)")
 ap.add_argument("--cv_threads", type=int, default=-1, help="threads OpenCV pour le post-traitement (-1 = défaut)")
 ap.add_argument("--fp16_arith", type=int, default=-1, help="calcul FP16 (-1 = comme --fp16)")
+ap.add_argument("--vulkan", type=int, default=0, help="1 = calcul sur le GPU de la Pi (Vulkan, VideoCore VII)")
+ap.add_argument("--local_pool", type=int, default=1, help="allocateur local en pool (NCNN, défaut 1)")
+ap.add_argument("--bf16", type=int, default=0, help="1 = stockage bf16 (NCNN)")
 ap.add_argument("--lightmode", type=int, default=1, help="libère la mémoire intermédiaire (NCNN)")
 ap.add_argument("--pool", type=int, default=0, help="1 = allocateurs « pool » pour blobs et espace de travail (NCNN)")
 # Post-traitement (peut changer la précision : mesurée sur la VAL par 16_pi_tuner.py)
@@ -143,7 +146,12 @@ if BACKEND == "ncnn":
         BLOB_ALLOC, WORK_ALLOC = ncnn.UnlockedPoolAllocator(), ncnn.PoolAllocator()
         net.opt.blob_allocator = BLOB_ALLOC
         net.opt.workspace_allocator = WORK_ALLOC
-    net.opt.use_vulkan_compute = False
+    net.opt.use_vulkan_compute = bool(args.vulkan) and ncnn.get_gpu_count() > 0
+    if args.vulkan and not net.opt.use_vulkan_compute:
+        print("ATTENTION : pas de GPU Vulkan détecté, calcul sur CPU")
+    net.opt.use_bf16_storage = bool(args.bf16)
+    if hasattr(net.opt, "use_local_pool_allocator"):    # absent de certaines versions Python de NCNN
+        net.opt.use_local_pool_allocator = bool(args.local_pool)
     net.opt.use_winograd_convolution = bool(args.winograd)
     net.opt.use_sgemm_convolution = bool(args.sgemm)
     net.opt.use_packing_layout = bool(args.packing)
@@ -365,7 +373,9 @@ summary = {
     "nom": name, "pipeline": bool(args.pipeline), "fastmask": bool(args.fastmask),
     "options_ncnn": {"winograd": args.winograd, "sgemm": args.sgemm, "packing": args.packing, "fp16": args.fp16,
                      "powersave": args.powersave, "blocktime": args.blocktime, "cv_threads": args.cv_threads,
-                     "fp16_arith": args.fp16_arith, "lightmode": args.lightmode, "pool": args.pool},
+                     "fp16_arith": args.fp16_arith, "lightmode": args.lightmode, "pool": args.pool,
+                     "local_pool": args.local_pool, "omp_wait_policy": os.environ.get("OMP_WAIT_POLICY", "défaut"),
+                     "affinite": os.environ.get("GRN_AFFINITY", "tous"), "vulkan": args.vulkan, "vulkan_actif": bool(BACKEND == "ncnn" and net.opt.use_vulkan_compute), "bf16": args.bf16},
     "post_traitement": {"conf": args.conf, "nms_iou": args.nms_iou, "max_det": args.max_det,
                         "mask_thr": args.mask_thr, "interp": args.interp}, "backend": BACKEND, "modele": os.path.basename(os.path.normpath(args.model)), "threads": args.threads, "fp16": bool(args.fp16), "images": len(set(files)),
     "inferences": len(rows), "duree_s": round(t_bench, 1),

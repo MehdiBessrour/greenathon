@@ -1,0 +1,65 @@
+{
+  "nom": "t08_r60",
+  "pipeline": false,
+  "fastmask": true,
+  "options_ncnn": {
+    "winograd": 1,
+    "sgemm": 1,
+    "packing": 0,
+    "fp16": 1,
+    "powersave": 0,
+    "blocktime": 20,
+    "cv_threads": 2,
+    "fp16_arith": 1,
+    "lightmode": 0,
+    "pool": 0
+  },
+  "post_traitement": {
+    "conf": 0.25,
+    "nms_iou": 0.7,
+    "max_det": 100,
+    "mask_thr": 0.5,
+    "interp": "linear"
+  },
+  "backend": "ncnn",
+  "modele": "model_ncnn_yolo26",
+  "threads": 2,
+  "fp16": true,
+  "images": 150,
+  "inferences": 60,
+  "duree_s": 13.0,
+  "chauffe": {
+    "inferences": 5,
+    "duree_ms": 1145.5
+  },
+  "taille_modele_Mo": 5.56,
+  "ram_rss_Mo": 453.6,
+  "latence_reseau_ms": {
+    "moyenne": 204.2,
+    "p50": 204.1,
+    "p95": 207.5
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 217.0,
+    "p50": 216.7,
+    "p95": 220.8
+  },
+  "fps_bout_en_bout": 4.61,
+  "puissance_W": {
+    "repos": null,
+    "bench": 4.89,
+    "nette": null,
+    "source": "PMIC Pi 5 (somme des rails, hors pertes de l'alimentation et périphériques USB)"
+  },
+  "energie_J_par_image_nette": null,
+  "fps_par_watt_net": null,
+  "fps_par_watt_total": 0.94,
+  "temperature_max_c": 71.9,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "fps_par_tranche_10s": {
+    "0": 4.6,
+    "10": 4.63
+  }
+}

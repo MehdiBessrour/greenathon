@@ -10,6 +10,13 @@ CFG=pi_tuner_best.yaml                       # réglages d'exécution figés par
 CFG_MODEL=$( [ -f $CFG ] && grep "^model_dir:" $CFG | cut -d: -f2 | tr -d " " )
 M=${1:-$( [ -d model_final ] && echo model_final || echo ${CFG_MODEL:-model_ncnn_yolo26} )}
 CFGARG=$( [ -f $CFG ] && echo "--config $CFG" )
+# options d'environnement du tuner : cœurs utilisés (affinity) et attente OpenMP (omp_wait)
+AFF=$( [ -f $CFG ] && grep "^affinity:" $CFG | cut -d: -f2 | tr -d " " )
+OMPW=$( [ -f $CFG ] && grep "^omp_wait:" $CFG | cut -d: -f2 | tr -d " " )
+PRE=""
+[ "$AFF" = "c123" ] && PRE="taskset -c 1-3"
+[ -n "$OMPW" ] && [ "$OMPW" != "defaut" ] && export OMP_WAIT_POLICY=$(echo $OMPW | tr a-z A-Z)
+export GRN_AFFINITY=${AFF:-tous}
 [ -f $CFG ] && echo "Réglages figés : $CFG ($(grep -v '^#' $CFG | tr '\n' ' '))"
 echo "=== Mesure officielle — $(cat /proc/device-tree/model | tr -d '\0') — modèle $M ==="
 
@@ -26,9 +33,39 @@ echo "Ventilateur : ${fan:-non détecté} tr/min"
 P=$(pgrep -f "[l]ive/live_server.py")
 [ -n "$P" ] && { echo "Arrêt de la démo en direct (pid $P) pendant la mesure"; kill -TERM $P; sleep 2; }
 
+# 2 bis) Contrôle avant vol : aucun autre calcul en cours, CPU au repos, Pi pas trop chaude
+autres=$(pgrep -af "python" | grep -v -E "jury|pgrep" | grep -E "bench_pi|live_server|thr_test|tuner|ncnn" )
+if [ -n "$autres" ]; then
+  echo "ATTENTION : d'autres calculs tournent encore (ils fausseraient la mesure) :"; echo "$autres" | sed 's/^/   /'
+  echo "-> redémarrez la Pi ou arrêtez ces programmes (kill <pid>), puis relancez jury.sh"; exit 1
+fi
+# CPU au repos : utilisation réelle mesurée sur 3 s (la « load average » réagit trop lentement juste après un autre calcul)
+occ=$(python3 - <<'PYEOF'
+import time
+def snap():
+    v = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+    return sum(v), v[3] + v[4]
+t1, i1 = snap(); time.sleep(3); t2, i2 = snap()
+print(round(100 * (1 - (i2 - i1) / max(1, t2 - t1)), 1))
+PYEOF
+)
+if python3 -c "import sys; sys.exit(0 if $occ < 15 else 1)"; then
+  echo "CPU au repos : $occ % utilisé (OK)"
+else
+  echo "ATTENTION : CPU déjà utilisé à $occ % au repos (devrait être < 15 %). Programmes les plus gourmands :"
+  ps -eo pcpu,pid,etime,args --sort=-pcpu | head -6 | cut -c1-110 | sed 's/^/   /'
+  echo "-> redémarrez la Pi ou fermez ces programmes pour une mesure juste."
+fi
+for i in $(seq 1 12); do                     # jusqu'à 60 s pour redescendre sous 65 °C (ventilateur actif)
+  t=$(vcgencmd measure_temp | grep -o "[0-9.]*" | head -1)
+  python3 -c "import sys; sys.exit(0 if $t < 65 else 1)" && break
+  echo "Température $t °C >= 65 °C : attente 5 s (refroidissement)"; sleep 5
+done
+echo "Température au départ : $(vcgencmd measure_temp | cut -d= -f2)"
+
 # 3) Mesure (20 s de repos pour la puissance de base, 20 images de chauffe hors stats, 300 images mesurées)
 NAME=jury_$(date +%H%M%S)
-$PY bench_pi.py --model $M --images images_test --threads 4 --n 300 --idle 20 --warmup 20 --fastmask 1 $CFGARG \
+$PRE $PY bench_pi.py --model $M --images images_test --threads 4 --n 300 --idle 20 --warmup 20 --fastmask 1 $CFGARG \
   --name $NAME > /dev/null 2>&1 || { echo "Erreur de mesure"; exit 1; }
 
 # 4) Tableau
@@ -61,4 +98,4 @@ print("Score embarqué (FPS + latence) : %d / 10" % (pf + pl))
 print("Détails : %s" % sys.argv[1])
 EOF
 echo
-echo "Relancer la démo en direct :  setsid nohup $PY live/live_server.py --model $M > resultats/live_server.log 2>&1 &"
+echo "Relancer la démo en direct :  setsid nohup $PRE $PY live/live_server.py --model $M > resultats/live_server.log 2>&1 &"

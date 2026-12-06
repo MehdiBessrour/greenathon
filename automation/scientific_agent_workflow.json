@@ -1,0 +1,601 @@
+{
+  "id": "GrnLabAgent00001",
+  "name": "GREENATHON — Agent scientifique (P6)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "greenathon-lab",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Webhook (tableau de bord)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "Webhook_(tableau_de_bord)",
+      "webhookId": "greenathon-lab"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Validation déterministe : 640x640 et batch 1 obligatoires ; l'identifiant vient du Lab API\nconst b = $input.first().json.body || {};\nconst c = b.config || {};\nif ((c.image_size ?? 640) !== 640 || (c.batch_size ?? 1) !== 1) throw new Error('640x640 et batch 1 obligatoires');\nif (!b.experiment_id) throw new Error('experiment_id manquant');\nreturn [{ json: { experiment_id: b.experiment_id, config: c } }];"
+      },
+      "name": "Valider la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "Valider_la_demande"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8787/api/health",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Santé de la Pi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "Santé_de_la_Pi"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "Pi joignable ?",
+              "leftValue": "={{ $json.connexion }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Pi joignable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "id": "Pi_joignable_?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/log",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({msg: \"n8n : Pi injoignable, campagne arrêtée\", niveau: \"erreur\", status: \"Échec\"}) }}"
+      },
+      "name": "Journal : Pi injoignable",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        500
+      ],
+      "id": "Journal_:_Pi_injoignable"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/plan",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({config: $('Valider la demande').first().json.config}) }}"
+      },
+      "name": "Planifier les expériences",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "id": "Planifier_les_expériences"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Le planificateur renvoie les configs réellement mesurables ; une par item pour la boucle\nreturn $input.first().json.configs.map(c => ({ json: c }));"
+      },
+      "name": "Une configuration par item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "Une_configuration_par_item"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "name": "Boucle (1 par 1)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        300
+      ],
+      "id": "Boucle_(1_par_1)"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8787/api/should_continue",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "name": "Continuer ?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        160
+      ],
+      "id": "Continuer_?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "Pas annulé ?",
+              "leftValue": "={{ $json.continuer }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Pas annulé ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        160
+      ],
+      "id": "Pas_annulé_?"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8787/api/health",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Température / santé",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        160
+      ],
+      "id": "Température_/_santé"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "Refroidir ? (>= 70 °C)",
+              "leftValue": "={{ $json.temp_c }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": 70
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Refroidir ? (>= 70 °C)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        160
+      ],
+      "id": "Refroidir_?_(>=_70_°C)"
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "name": "Attendre 60 s (refroidissement)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        340
+      ],
+      "id": "Attendre_60_s_(refroidissement)",
+      "webhookId": "grn-wait"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/run",
+        "options": {
+          "timeout": 900000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({experiment_id: $('Valider la demande').first().json.experiment_id, config: $('Boucle (1 par 1)').first().json}) }}"
+      },
+      "name": "Mesure réelle sur la Pi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        60
+      ],
+      "id": "Mesure_réelle_sur_la_Pi"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Décision bornée : on garde les mesures réelles ; échec ou instabilité sont signalés (jamais de valeur inventée)\nconst r = $input.first().json;\nlet note = r.ok ? 'ok' : ('échec : ' + (r.erreur || 'inconnu'));\nif (r.ok && r.cv_latence !== undefined && r.cv_latence > 0.15) note = 'instable (CV latence ' + r.cv_latence + ')';\nreturn [{ json: { config: r.config ? r.config.id : null, threads: r.config ? r.config.threads : null, fps: r.fps ?? null,\n                  p95: r.lat_p95_ms ?? null, j_par_image: r.j_par_image ?? null, note } }];"
+      },
+      "name": "Valider le résultat",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        60
+      ],
+      "id": "Valider_le_résultat"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Précision par couple modèle/format (indépendante du nombre de threads) : une requête par modèle\nconst cfgs = $('Planifier les expériences').first().json.configs;\nconst dirs = [...new Set(cfgs.map(c => c.dir))];\nreturn dirs.map(d => ({ json: { model_dir: d } }));"
+      },
+      "name": "Modèles mesurés",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        520
+      ],
+      "id": "Modèles_mesurés"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/accuracy",
+        "options": {
+          "timeout": 900000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model_dir: $json.model_dir}) }}"
+      },
+      "name": "Précision (validation)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        520
+      ],
+      "id": "Précision_(validation)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/analyze",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({experiment_id: $('Valider la demande').first().json.experiment_id}) }}"
+      },
+      "name": "Analyse : stats, ablation, Pareto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        520
+      ],
+      "id": "Analyse_:_stats,_ablation,_Pareto",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/log",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({msg: \"n8n : campagne terminée, recommandation = \" + JSON.stringify($json.recommandations)}) }}"
+      },
+      "name": "Journal : fin",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        520
+      ],
+      "id": "Journal_:_fin",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Webhook (tableau de bord)": {
+      "main": [
+        [
+          {
+            "node": "Valider la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider la demande": {
+      "main": [
+        [
+          {
+            "node": "Santé de la Pi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Santé de la Pi": {
+      "main": [
+        [
+          {
+            "node": "Pi joignable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pi joignable ?": {
+      "main": [
+        [
+          {
+            "node": "Planifier les expériences",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Journal : Pi injoignable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planifier les expériences": {
+      "main": [
+        [
+          {
+            "node": "Une configuration par item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Une configuration par item": {
+      "main": [
+        [
+          {
+            "node": "Boucle (1 par 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Boucle (1 par 1)": {
+      "main": [
+        [
+          {
+            "node": "Modèles mesurés",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Continuer ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Continuer ?": {
+      "main": [
+        [
+          {
+            "node": "Pas annulé ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pas annulé ?": {
+      "main": [
+        [
+          {
+            "node": "Température / santé",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Modèles mesurés",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Température / santé": {
+      "main": [
+        [
+          {
+            "node": "Refroidir ? (>= 70 °C)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refroidir ? (>= 70 °C)": {
+      "main": [
+        [
+          {
+            "node": "Attendre 60 s (refroidissement)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mesure réelle sur la Pi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre 60 s (refroidissement)": {
+      "main": [
+        [
+          {
+            "node": "Température / santé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mesure réelle sur la Pi": {
+      "main": [
+        [
+          {
+            "node": "Valider le résultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valider le résultat": {
+      "main": [
+        [
+          {
+            "node": "Boucle (1 par 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modèles mesurés": {
+      "main": [
+        [
+          {
+            "node": "Précision (validation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Précision (validation)": {
+      "main": [
+        [
+          {
+            "node": "Analyse : stats, ablation, Pareto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse : stats, ablation, Pareto": {
+      "main": [
+        [
+          {
+            "node": "Journal : fin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Tunis",
+    "errorWorkflow": "GrnLabErrors0001",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

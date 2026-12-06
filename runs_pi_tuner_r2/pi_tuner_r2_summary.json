@@ -1,0 +1,1086 @@
+{
+  "records": [
+    {
+      "trial": 7,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 0,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.997,
+      "p95": 95.0,
+      "fps": 10.79,
+      "j_img": 0.432,
+      "w_net": 4.66,
+      "temp": 77.4,
+      "t_wall_s": 73
+    },
+    {
+      "trial": 8,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 1,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 20,
+        "cv_threads": 1,
+        "omp_wait": "active",
+        "affinity": "c123",
+        "powersave": 0,
+        "vulkan": 1
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9972,
+      "p95": 2235.4,
+      "fps": 0.45
+    },
+    {
+      "trial": 9,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 1,
+        "fp16_arith": 0,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 1,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 1,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 0,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9971,
+      "p95": 1336.6,
+      "fps": 0.75
+    },
+    {
+      "trial": 10,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 2,
+        "fp16_arith": 1,
+        "packing": 0,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 0,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 20,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9969,
+      "p95": 1028.7,
+      "fps": 0.97
+    },
+    {
+      "trial": 11,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.997,
+      "p95": 94.5,
+      "fps": 10.88,
+      "j_img": 0.421,
+      "w_net": 4.58,
+      "temp": 77.9,
+      "t_wall_s": 308
+    },
+    {
+      "trial": 12,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 0,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": 1,
+        "omp_wait": "active",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9969,
+      "p95": 563.3,
+      "fps": 1.82
+    },
+    {
+      "trial": 13,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.997,
+      "p95": 99.2,
+      "fps": 10.6,
+      "j_img": 0.376,
+      "w_net": 3.99,
+      "temp": 76.3,
+      "t_wall_s": 364
+    },
+    {
+      "trial": 14,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 1,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.997,
+      "p95": 110.2,
+      "fps": 8.99
+    },
+    {
+      "trial": 15,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 0,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9971,
+      "p95": 406.6,
+      "fps": 2.56
+    },
+    {
+      "trial": 16,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 1,
+        "sgemm": 0,
+        "lightmode": 0,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9998,
+      "p95": 143.0,
+      "fps": 7.94
+    },
+    {
+      "trial": 17,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "passive",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.997,
+      "p95": 113.3,
+      "fps": 8.79
+    },
+    {
+      "trial": 18,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "passive",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 1
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9972,
+      "p95": 2231.4,
+      "fps": 0.45
+    },
+    {
+      "trial": 19,
+      "params": {
+        "model": "yolo11n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 0,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9974,
+      "p95": 575.8,
+      "fps": 1.8
+    },
+    {
+      "trial": 20,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": 2,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.997,
+      "p95": 115.8,
+      "fps": 8.92
+    },
+    {
+      "trial": 21,
+      "params": {
+        "model": "yolo11n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 0,
+        "cv_threads": 1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 0,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9976,
+      "p95": 118.4,
+      "fps": 8.63
+    },
+    {
+      "trial": 22,
+      "params": {
+        "model": "yolo11n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "active",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.9976,
+      "p95": 104.0,
+      "fps": 10.29,
+      "j_img": 0.445,
+      "w_net": 4.58,
+      "temp": 77.9,
+      "t_wall_s": 572
+    },
+    {
+      "trial": 23,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 0,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 0,
+        "vulkan": 1
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9972,
+      "p95": 2237.3,
+      "fps": 0.45
+    },
+    {
+      "trial": 24,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 0,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 20,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9971,
+      "p95": 411.9,
+      "fps": 2.58
+    },
+    {
+      "trial": 25,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 1,
+        "sgemm": 0,
+        "lightmode": 0,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 0,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9998,
+      "p95": 129.2,
+      "fps": 7.82
+    },
+    {
+      "trial": 26,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 0,
+        "vulkan": 1
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9972,
+      "p95": 2245.0,
+      "fps": 0.45
+    },
+    {
+      "trial": 27,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 0,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 0,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 1,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9971,
+      "p95": 566.8,
+      "fps": 1.77
+    },
+    {
+      "trial": 28,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 5,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.997,
+      "p95": 97.6,
+      "fps": 10.61,
+      "j_img": 0.398,
+      "w_net": 4.22,
+      "temp": 76.8,
+      "t_wall_s": 840
+    },
+    {
+      "trial": 29,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 2,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 0,
+        "omp_wait": "passive",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.997,
+      "p95": 131.4,
+      "fps": 7.65
+    },
+    {
+      "trial": 30,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 0,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.997,
+      "p95": 96.9,
+      "fps": 10.59,
+      "j_img": 0.42,
+      "w_net": 4.45,
+      "temp": 78.5,
+      "t_wall_s": 881
+    },
+    {
+      "trial": 31,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 1,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 5,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.9969,
+      "p95": 97.7,
+      "fps": 10.57,
+      "j_img": 0.368,
+      "w_net": 3.89,
+      "temp": 76.8,
+      "t_wall_s": 915
+    },
+    {
+      "trial": 32,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 1,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 5,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "terminé",
+      "iou_ref": 0.9969,
+      "p95": 106.9,
+      "fps": 10.25,
+      "j_img": 0.389,
+      "w_net": 3.98,
+      "temp": 77.4,
+      "t_wall_s": 946
+    },
+    {
+      "trial": 33,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 0,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": 1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9969,
+      "p95": 576.1,
+      "fps": 1.81
+    },
+    {
+      "trial": 34,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 1,
+        "lightmode": 1,
+        "pool": 0,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 5,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9969,
+      "p95": 109.2,
+      "fps": 9.12
+    },
+    {
+      "trial": 35,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 3,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 1,
+        "lightmode": 1,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 0,
+        "blocktime": 20,
+        "cv_threads": 0,
+        "omp_wait": "defaut",
+        "affinity": "c123",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.9969,
+      "p95": 107.7,
+      "fps": 9.21
+    },
+    {
+      "trial": 36,
+      "params": {
+        "model": "yolo26n_fp16",
+        "threads": 4,
+        "fp16_arith": 1,
+        "packing": 1,
+        "winograd": 0,
+        "sgemm": 0,
+        "lightmode": 0,
+        "pool": 1,
+        "local_pool": 1,
+        "bf16": 1,
+        "blocktime": 5,
+        "cv_threads": -1,
+        "omp_wait": "defaut",
+        "affinity": "tous",
+        "powersave": 2,
+        "vulkan": 0
+      },
+      "etat": "arrêté au tri (30 images)",
+      "iou_ref": 0.997,
+      "p95": 134.9,
+      "fps": 9.28
+    }
+  ],
+  "hypervolume": [
+    {
+      "trial": 0,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 1,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 2,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 3,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 4,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 5,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 6,
+      "source": "tour1",
+      "hv": 0.0
+    },
+    {
+      "trial": 7,
+      "source": "tour2",
+      "hv": 11.5237
+    },
+    {
+      "trial": 8,
+      "source": "tour2",
+      "hv": 11.5237
+    },
+    {
+      "trial": 9,
+      "source": "tour2",
+      "hv": 11.5237
+    },
+    {
+      "trial": 10,
+      "source": "tour2",
+      "hv": 11.5237
+    },
+    {
+      "trial": 11,
+      "source": "tour2",
+      "hv": 11.7395
+    },
+    {
+      "trial": 12,
+      "source": "tour2",
+      "hv": 11.7395
+    },
+    {
+      "trial": 13,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 14,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 15,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 16,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 17,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 18,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 19,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 20,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 21,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 22,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 23,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 24,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 25,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 26,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 27,
+      "source": "tour2",
+      "hv": 12.2165
+    },
+    {
+      "trial": 28,
+      "source": "tour2",
+      "hv": 12.2168
+    },
+    {
+      "trial": 29,
+      "source": "tour2",
+      "hv": 12.2168
+    },
+    {
+      "trial": 30,
+      "source": "tour2",
+      "hv": 12.2168
+    },
+    {
+      "trial": 31,
+      "source": "tour2",
+      "hv": 12.3013
+    },
+    {
+      "trial": 32,
+      "source": "tour2",
+      "hv": 12.3013
+    },
+    {
+      "trial": 33,
+      "source": "tour2",
+      "hv": 12.3013
+    },
+    {
+      "trial": 34,
+      "source": "tour2",
+      "hv": 12.3013
+    },
+    {
+      "trial": 35,
+      "source": "tour2",
+      "hv": 12.3013
+    },
+    {
+      "trial": 36,
+      "source": "tour2",
+      "hv": 12.3013
+    }
+  ],
+  "front": [
+    11,
+    13,
+    28,
+    31
+  ],
+  "warm_start": 7,
+  "race": {
+    "t31": {
+      "fps": 10.370000000000001,
+      "p95": 106.1,
+      "j": 0.447,
+      "w": 4.63,
+      "temp": 78.5
+    },
+    "t13": {
+      "fps": 10.57,
+      "p95": 98.69999999999999,
+      "j": 0.4065,
+      "w": 4.295,
+      "temp": 79.0
+    },
+    "t28": {
+      "fps": 10.58,
+      "p95": 97.0,
+      "j": 0.4465,
+      "w": 4.725,
+      "temp": 79.6
+    },
+    "actuelle": {
+      "fps": 10.885,
+      "p95": 94.5,
+      "j": 0.423,
+      "w": 4.6,
+      "temp": 79.6
+    }
+  },
+  "best": {
+    "name": "t13",
+    "params": {
+      "model": "yolo26n_fp16",
+      "threads": 4,
+      "fp16_arith": 1,
+      "packing": 1,
+      "winograd": 0,
+      "sgemm": 0,
+      "lightmode": 1,
+      "pool": 0,
+      "local_pool": 1,
+      "bf16": 1,
+      "blocktime": 5,
+      "cv_threads": 1,
+      "omp_wait": "defaut",
+      "affinity": "c123",
+      "powersave": 2,
+      "vulkan": 0
+    },
+    "mesures": {
+      "fps": 10.57,
+      "p95": 98.69999999999999,
+      "j": 0.4065,
+      "w": 4.295,
+      "temp": 79.0
+    },
+    "points": 10
+  },
+  "incumbent_r1": {
+    "fps": 10.82
+  },
+  "gpu": true,
+  "freq_modifiable": false,
+  "models": {
+    "yolo26n_fp16": "model_ncnn_yolo26",
+    "yolo11n_fp16": "model_ncnn"
+  },
+  "duree_min": 22.9,
+  "warm_points": [
+    {
+      "fps": 6.45,
+      "j_img": 0.549,
+      "p95": 166.8
+    },
+    {
+      "fps": 0.95,
+      "j_img": 3.28,
+      "p95": 1053.9
+    },
+    {
+      "fps": 4.74,
+      "j_img": 0.388,
+      "p95": 213.2
+    },
+    {
+      "fps": 8.16,
+      "j_img": 0.476,
+      "p95": 137.3
+    },
+    {
+      "fps": 6.08,
+      "j_img": 0.397,
+      "p95": 169.2
+    },
+    {
+      "fps": 6.08,
+      "j_img": 0.451,
+      "p95": 167.7
+    },
+    {
+      "fps": 6.06,
+      "j_img": 0.465,
+      "p95": 168.3
+    }
+  ]
+}

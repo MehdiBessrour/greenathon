@@ -53,8 +53,13 @@ done
 for f in $W/runs/final_*/weights/best.pt; do
   [ -f "$f" ] && d=runs/$(basename $(dirname $(dirname $f)))/weights && mkdir -p $d && cp $f $d/
 done
+# agent scientifique n8n (P6) : SANS la base n8n (contient sa clé de chiffrement), sans prédictions brutes
+mkdir -p automation
+rsync -a --delete --exclude "n8n_data" --exclude "*.pkl" --exclude "gt_*.json" --exclude "__pycache__" \
+  --exclude "podman_pull.log" --exclude "raw" --exclude-from=<(excl automation) $W/automation/ automation/
+mkdir -p runs_pi_tuner_r2 && cp $W/runs_pi_tuner_r2/pi_tuner_r2_summary.json $W/runs_pi_tuner_r2/pi_tuner_r2.log runs_pi_tuner_r2/ 2>/dev/null || true
 # kit Raspberry Pi, SANS les images du dataset
-rsync -a --delete --exclude "images_test" --exclude "resultats" --exclude "__pycache__" --exclude-from=<(excl pi) $W/pi_a_copier/ pi/
+rsync -a --delete --exclude "images_test" --exclude "images_val*" --exclude "resultats" --exclude "__pycache__" --exclude-from=<(excl pi) $W/pi_a_copier/ pi/
 rm -f $PROTECT
 
 # 3) Contrôles de sécurité avant commit : aucune clé ni secret, aucun fichier > 50 Mo

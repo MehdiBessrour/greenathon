@@ -72,7 +72,15 @@ if os.path.exists(pp):
     except Exception:
         pass
 
-data = {"runs": runs, "pi": pi, "quant": quant, "tune": tune, "pitune": pitune,
+pitune2 = None
+pp2 = os.path.join(WORK, "runs_pi_tuner_r2", "pi_tuner_r2_summary.json")
+if os.path.exists(pp2):
+    try:
+        pitune2 = json.load(open(pp2))
+    except Exception:
+        pass
+
+data = {"runs": runs, "pi": pi, "quant": quant, "tune": tune, "pitune": pitune, "pitune2": pitune2,
         "generated": datetime.datetime.now().strftime("%d/%m/%Y %H:%M")}
 html = open(TPL, encoding="utf-8").read()
 start, end = html.index("/*__DATA__*/"), html.index("/*__END__*/")

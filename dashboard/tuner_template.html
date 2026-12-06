@@ -173,6 +173,39 @@ pre{padding:14px;border-left:3px solid var(--accent)}footer{padding:16px}
 </section>
 
 <section>
+  <h2>4 ter. Tuner Pi – tour 2 (MOTPE multi-objectif sous contraintes)</h2>
+  <p class="hint">Objectifs : énergie par image (J/image, à minimiser) et FPS (à maximiser). Contraintes : FPS ≥ 10,3, p95 ≤ 145 ms, prédictions identiques, aucun bridage. Démarrage à chaud avec les essais du tour 1 (losanges gris : mesurés quand la Pi était ralentie par un processus de test resté actif). Ligne : front de Pareto des essais faisables du tour 2 ; ★ = config retenue après la course finale.</p>
+  <div class="legend" id="p2Legend"></div>
+  <div class="chart" id="p2front"></div>
+  <div class="chart" id="p2hv" style="margin-top:12px"></div>
+  <div class="scroll" style="margin-top:12px"><table id="p2tab"></table></div>
+</section>
+
+<section id="lab">
+  <h2>6. Automation Lab — agent scientifique n8n (P6)</h2>
+  <p class="hint">Le tableau de bord parle au « Lab API » local (127.0.0.1:8787), qui confie la campagne à n8n (orchestrateur) ; n8n pilote la Raspberry Pi via le Lab API (aucune clé ni identifiant dans le navigateur ou dans n8n). Mesures réelles, une à la fois, 640x640, batch 1 ; refroidissement à 70 °C, arrêt de sécurité à 80 °C ; choix sur la validation.</p>
+  <div class="bar">
+    <span id="labStatus" class="pill warn">Lab API non joignable</span>
+    <label>Moteurs <select id="labEng"><option value="onnx,ncnn">ONNX + NCNN</option><option value="ncnn">NCNN</option><option value="onnx">ONNX</option></select></label>
+    <label>Threads <select id="labThr"><option value="2,4">2 et 4</option><option value="1,2,3,4">1 à 4</option><option value="4">4</option></select></label>
+    <label>Répétitions <select id="labRep"><option>3</option><option>2</option><option>1</option></select></label>
+    <label>Images / mesure <select id="labN"><option>30</option><option>60</option><option>150</option></select></label>
+    <label>Budget (min) <select id="labBud"><option>30</option><option>15</option><option>60</option></select></label>
+    <button id="labStart" class="primary" type="button">Démarrer les expériences automatiques</button>
+    <button id="labStop" type="button">Arrêter</button>
+    <button id="labExport" type="button">Exporter les résultats</button>
+  </div>
+  <div class="hint" id="labInfo"></div>
+  <div style="height:8px;background:var(--grid);border-radius:6px;overflow:hidden;margin:6px 0 12px"><div id="labBar" style="height:100%;width:0;background:var(--accent)"></div></div>
+  <div class="grid2">
+    <div class="scroll"><table id="labRes"></table></div>
+    <div class="scroll"><table id="labAbl"></table></div>
+    <div class="scroll"><table id="labPar"></table></div>
+    <pre id="labLog" style="max-height:220px">—</pre>
+  </div>
+</section>
+
+<section>
   <h2>5. Workflow de l'agent</h2>
   <p class="hint">Ce qui est automatique (bleu) et ce qui demande un humain (orange).</p>
   <div class="chart" id="flow"></div>
@@ -567,6 +600,90 @@ function drawPiTune() {
       keys.map(k => `<td>${r.params[k]}</td>`).join("") + "</tr>").join("") + "</tbody>";
 }
 
+/* --- 4 ter. Tuner Pi tour 2 ---------------------------------------------------------------------- */
+function drawPiTune2() {
+  const P = DATA.pitune2, b1 = $("#p2front"), b2 = $("#p2hv");
+  b1.innerHTML = ""; b2.innerHTML = "";
+  if (!P || !P.records) { b1.innerHTML = '<div class="empty">Tour 2 pas encore terminé.</div>'; $("#p2tab").innerHTML = ""; return; }
+  const R = P.records.filter(r => r.etat === "terminé"), W0 = P.warm_points || [];
+  const feas = r => r.fps >= 10.3 && r.p95 <= 145;
+  const F = R.filter(feas);
+  const front = F.filter(r => !F.some(o => o !== r && o.j_img <= r.j_img && o.fps >= r.fps && (o.j_img < r.j_img || o.fps > r.fps)))
+    .sort((a, b) => a.j_img - b.j_img);
+  $("#p2Legend").innerHTML = `<span><span class="dot" style="background:var(--s-yolo26)"></span>tour 2, faisable</span>` +
+    `<span><span class="dot" style="background:var(--s-sam2)"></span>tour 2, hors contraintes</span>` +
+    `<span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="${css("--text-muted")}"/></svg> tour 1 (démarrage à chaud)</span>` +
+    (P.best ? `<span>★ choix : ${P.best.name} — ${fmt(P.best.mesures.fps, 2)} FPS, p95 ${fmt(P.best.mesures.p95, 0)} ms, ${fmt(P.best.mesures.j, 3)} J/image, ${P.best.points}/10 pts</span>` : "");
+  const all = R.map(r => [r.fps, r.j_img]).concat(W0.filter(w => w.j_img < 1.5).map(w => [w.fps, w.j_img]));
+  if (!all.length) return;
+  const W = 900, H = 300, m = { l: 56, r: 20, t: 14, b: 40 };
+  const xs = nice(Math.min(...all.map(a => a[0])) - 0.3, Math.max(...all.map(a => a[0]), 10.5) + 0.3, 6),
+        ys = nice(Math.min(...all.map(a => a[1])) * 0.95, Math.max(...all.map(a => a[1])) * 1.05, 5);
+  const X = v => m.l + (v - xs.a) / (xs.b - xs.a) * (W - m.l - m.r), Y = v => m.t + (1 - (v - ys.a) / (ys.b - ys.a)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Front de Pareto FPS énergie" }, b1);
+  axes(svg, W, H, m, xs, ys, "FPS (bout en bout) — plus à droite = plus rapide", "Énergie nette (J / image)", 1, 2);
+  el("line", { x1: X(10.3), x2: X(10.3), y1: m.t, y2: H - m.b, stroke: css("--text-muted"), "stroke-dasharray": "4 3" }, svg);
+  if (front.length > 1) el("path", { d: front.map((r, i) => (i ? "L" : "M") + X(r.fps) + "," + Y(r.j_img)).join(""), fill: "none", stroke: css("--accent"), "stroke-width": 2 }, svg);
+  W0.filter(w => w.j_img < 1.5).forEach(w => el("rect", { x: X(w.fps) - 5, y: Y(w.j_img) - 5, width: 10, height: 10, transform: `rotate(45 ${X(w.fps)} ${Y(w.j_img)})`, fill: css("--text-muted") }, svg));
+  R.forEach(r => { const c = el("circle", { cx: X(r.fps), cy: Y(r.j_img), r: 6, fill: css(feas(r) ? "--s-yolo26" : "--s-sam2"), stroke: css("--surface-1"), "stroke-width": 2 }, svg);
+    const h = el("circle", { cx: X(r.fps), cy: Y(r.j_img), r: 13, fill: "transparent" }, svg);
+    h.addEventListener("mousemove", ev => showTip(ev, `<b>Essai ${r.trial}</b><div class="row"><span>FPS</span><span>${fmt(r.fps, 2)}</span></div><div class="row"><span>p95</span><span>${fmt(r.p95, 0)} ms</span></div><div class="row"><span>J/image</span><span>${fmt(r.j_img, 3)}</span></div>` +
+      Object.entries(r.params).map(([k, v]) => `<div class="row"><span>${k}</span><span>${v}</span></div>`).join("")));
+    h.addEventListener("mouseleave", hideTip); });
+  // hypervolume
+  const hv = (P.hypervolume || []).filter(h => h.source !== "tour1");
+  if (hv.length) {
+    const H2 = 220, xs2 = nice(Math.min(...hv.map(h => h.trial)), Math.max(...hv.map(h => h.trial)), 8), ys2 = nice(0, Math.max(...hv.map(h => h.hv)) * 1.1 || 1, 4);
+    const X2 = v => m.l + (v - xs2.a) / (xs2.b - xs2.a) * (W - m.l - m.r), Y2 = v => m.t + (1 - (v - ys2.a) / (ys2.b - ys2.a)) * (H2 - m.t - m.b);
+    const s2 = el("svg", { viewBox: `0 0 ${W} ${H2}`, role: "img", "aria-label": "Hypervolume" }, b2);
+    axes(s2, W, H2, m, xs2, ys2, "Essai n°", "Hypervolume (faisable)", 0, 1);
+    el("path", { d: hv.map((h, i) => (i ? "L" : "M") + X2(h.trial) + "," + Y2(h.hv)).join(""), fill: "none", stroke: css("--accent"), "stroke-width": 2 }, s2);
+  }
+  $("#p2tab").innerHTML = "<thead><tr><th class='l'>Essai</th><th class='l'>État</th><th>FPS</th><th>p95 ms</th><th>J/image</th><th class='l'>Réglages</th></tr></thead><tbody>" +
+    P.records.slice().sort((a, b) => (a.j_img ?? 9) - (b.j_img ?? 9)).map(r => `<tr><td class="l">${r.trial}</td><td class="l">${r.etat}</td><td>${fmt(r.fps, 2)}</td><td>${fmt(r.p95, 0)}</td><td>${fmt(r.j_img, 3)}</td><td class="l">${Object.entries(r.params).map(([k, v]) => k + "=" + v).join(" ")}</td></tr>`).join("") + "</tbody>";
+}
+
+/* --- 6. Automation Lab (n8n) ------------------------------------------------------------------------ */
+const LAB = "http://127.0.0.1:8787";
+const LAB_COL = { "Prêt": "good", "En cours": "warn", "Refroidissement": "warn", "Terminé": "good", "Échec": "warn", "Annulé": "warn" };
+async function labStatus() {
+  let s;
+  try { s = await (await fetch(LAB + "/api/status", { cache: "no-store" })).json(); }
+  catch (e) { $("#labStatus").className = "pill warn"; $("#labStatus").textContent = "Lab API non joignable — lancer : python work/automation/lab_api.py"; return; }
+  $("#labStatus").className = "pill " + (LAB_COL[s.status] || "warn");
+  $("#labStatus").textContent = "Agent : " + s.status + (s.mode ? " (" + s.mode + ")" : "");
+  const [d, n] = s.progress || [0, 0];
+  $("#labBar").style.width = (n ? 100 * d / n : 0) + "%";
+  $("#labInfo").textContent = s.experiment_id ? `Expérience ${s.experiment_id} · ${d}/${n} mesures` +
+    (s.current ? ` · en cours : ${s.current.id}, ${s.current.threads} threads, répétition ${s.current.rep + 1}` : "") +
+    (s.started ? ` · début ${s.started}` : "") + (s.ended ? ` · fin ${s.ended}` : "") : "Aucune campagne lancée.";
+  $("#labLog").textContent = (s.logs || []).slice(-25).map(l => `${l.t}  ${l.niveau === "info" ? "" : l.niveau.toUpperCase() + " "}${l.msg}`).join("\n") || "—";
+  const R = s.results || [];
+  $("#labRes").innerHTML = R.length ? "<thead><tr><th class='l'>Mesure</th><th>FPS</th><th>p50</th><th>p95</th><th>J/img</th><th>T max</th></tr></thead><tbody>" +
+    R.slice(-12).reverse().map(r => `<tr><td class="l">${r.config ? r.config.id + " t" + r.config.threads + " r" + (r.config.rep + 1) : "?"}${r.ok ? "" : " ✗"}</td><td>${fmt(r.fps, 2)}</td><td>${fmt(r.lat_p50_ms, 0)}</td><td>${fmt(r.lat_p95_ms, 0)}</td><td>${fmt(r.j_par_image, 3)}</td><td>${fmt(r.temp_max_c, 1)}</td></tr>`).join("") + "</tbody>" : "";
+  const A = s.analysis;
+  if (A) {
+    const ab = A.ablations_embarque || [];
+    $("#labAbl").innerHTML = ab.length ? "<thead><tr><th class='l'>Ablation (embarqué)</th><th>FPS</th><th>p95</th><th>J/img</th><th>mAP</th></tr></thead><tbody>" +
+      ab.map(a => `<tr><td class="l">${a.comparaison}</td><td>${a.gain_fps_pct ?? "–"} %</td><td>−${a.reduction_p95_pct ?? "–"} %</td><td>−${a.gain_energie_pct ?? "–"} %</td><td>${a.perte_map === null ? "–" : (a.perte_map > 0 ? "−" : "+") + fmt(Math.abs(a.perte_map), 3)}</td></tr>`).join("") + "</tbody>" : "";
+    const rc = A.recommandations || {};
+    $("#labPar").innerHTML = "<thead><tr><th class='l'>Pareto (mAP val, p95, J/img)</th><th>mAP</th><th>p95</th><th>J/img</th></tr></thead><tbody>" +
+      (A.pareto || []).map(r => `<tr><td class="l">${r.config} · ${r.threads}t</td><td>${fmt(r.mask_mAP50_95_val)}</td><td>${fmt(r.p95_ms_mediane, 0)}</td><td>${fmt(r.j_par_image, 3)}</td></tr>`).join("") +
+      `<tr><td class="l" colspan="4"><b>Recommandée (équilibrée)</b> : ${rc.equilibree || "–"} · plus rapide : ${rc.plus_rapide || "–"} · plus précise : ${rc.plus_precise || "–"} · plus économe : ${rc.plus_econome || "–"}</td></tr></tbody>`;
+  }
+}
+$("#labStart").onclick = async () => {
+  const cfg = { image_size: 640, batch_size: 1, engines: $("#labEng").value.split(","), threads: $("#labThr").value.split(",").map(Number),
+    repetitions: +$("#labRep").value, images_per_run: +$("#labN").value, warmup_iterations: 5, budget_minutes: +$("#labBud").value };
+  try { const r = await (await fetch(LAB + "/api/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ config: cfg }) })).json();
+    if (!r.ok) alert(r.erreur || "Refusé"); } catch (e) { alert("Lab API non joignable"); }
+  labStatus();
+};
+$("#labStop").onclick = () => fetch(LAB + "/api/stop", { method: "POST" }).then(labStatus);
+$("#labExport").onclick = async () => { try { const d = await (await fetch(LAB + "/api/export")).json();
+  download("automation_resultats.json", JSON.stringify(d, null, 2), "application/json"); } catch (e) { alert("Lab API non joignable"); } };
+setInterval(labStatus, 3000); labStatus();
+
 /* --- 5. Workflow -------------------------------------------------------------------------------- */
 function drawFlow() {
   const box = $("#flow"); box.innerHTML = "";
@@ -629,7 +746,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw
 
 function drawAll() {
   $("#gen").textContent = DATA.generated ? `Données intégrées le ${DATA.generated} · ${RUNS.length} runs · ${PI.length} mesures Pi` : "";
-  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawPiTune(); drawFlow();
+  drawRuns(); drawConv(); drawTune(); drawAbl(); drawPareto(); drawPiTune(); drawPiTune2(); drawFlow();
 }
 drawAll();
 </script>

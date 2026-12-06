@@ -1,6 +1,9 @@
-# pi_tuner_best.yaml — config d'exécution FIGÉE (16_pi_tuner.py, 06/12/2026 00:26), sélection sur la VALIDATION
-# post-traitement inchangé (conf 0.25, NMS 0.7, max 100, masque 0.5) ; prédictions identiques à la référence
-model_dir: model_ncnn_yolo26
+# pi_tuner_best.yaml — config d'exécution FIGÉE pour le MODÈLE FINAL (final_sam2cp_e120, YOLO11n-seg), 06/12/2026 03:05
+# Course finale sur le modèle final (300 images de VALIDATION, 2 passages, prédictions identiques vérifiées) :
+#   config tour 1 (ci-dessous)          : 10,49 FPS, p95 108 ms, 0,466 J/image  -> respecte FPS >= 10,3 et p95 <= 145 ms
+#   config tour 2 (bf16, cœurs 1-3...)  : 10,16 FPS, p95 112 ms, 0,407 J/image  -> FPS < 10,3 (marge trop faible sur le seuil de 10 FPS)
+# post-traitement inchangé (conf 0.25, NMS 0.7, max 100, masque 0.5)
+model_dir: model_final
 threads: 4
 fp16_arith: 1
 packing: 1
@@ -10,4 +13,5 @@ lightmode: 1
 pool: 0
 blocktime: 20
 cv_threads: -1
+affinity: tous
 fastmask: 1

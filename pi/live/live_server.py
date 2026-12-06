@@ -53,7 +53,9 @@ ap.add_argument("--config", default=os.path.join(KIT, "pi_tuner_best.yaml"),
                 help="réglages d'exécution figés par 16_pi_tuner.py (ignoré si absent ; 'none' pour désactiver)")
 args = ap.parse_args()
 # Réglages d'exécution NCNN (défauts = référence ; remplacés par pi_tuner_best.yaml s'il existe)
-TUNE = {"fp16_arith": 1, "packing": 1, "winograd": 1, "sgemm": 1, "lightmode": 1, "pool": 0, "blocktime": 20, "cv_threads": -1}
+TUNE = {"fp16_arith": 1, "packing": 1, "winograd": 1, "sgemm": 1, "lightmode": 1, "pool": 0, "blocktime": 20, "cv_threads": -1,
+        "bf16": 0, "powersave": 0}
+AFFINITY = "tous"
 if args.config != "none" and os.path.exists(args.config):
     for line in open(args.config):
         line = line.split("#")[0].strip()
@@ -64,6 +66,9 @@ if args.config != "none" and os.path.exists(args.config):
             TUNE[k] = int(v)
         elif k == "threads" and "--threads" not in os.sys.argv:
             args.threads = int(v)
+        elif k == "affinity" and v == "c123" and hasattr(os, "sched_setaffinity"):
+            os.sched_setaffinity(0, {1, 2, 3})               # mêmes cœurs que le tuner (1-3)
+            AFFINITY = v
         elif k == "model_dir" and "--model" not in os.sys.argv:
             args.model = os.path.join(KIT, v)
     print("Réglages figés lus dans", args.config, ":", TUNE, "| threads", args.threads, "| modèle", args.model)
@@ -179,6 +184,9 @@ class Model:
             self.net.opt.use_sgemm_convolution = bool(TUNE["sgemm"])
             self.net.opt.lightmode = bool(TUNE["lightmode"])
             self.net.opt.openmp_blocktime = TUNE["blocktime"]
+            self.net.opt.use_bf16_storage = bool(TUNE["bf16"])
+            if TUNE["powersave"]:
+                ncnn.set_cpu_powersave(TUNE["powersave"])
             if TUNE["pool"]:
                 self.allocs = (ncnn.UnlockedPoolAllocator(), ncnn.PoolAllocator())   # gardés vivants avec le modèle
                 self.net.opt.blob_allocator, self.net.opt.workspace_allocator = self.allocs
@@ -454,7 +462,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 s = history[-1] if history else {}
                 d = {"capteurs_reels": REAL_PI, "running": st["running"], "phase": st["phase"],
                      "modele": model.name, "format": model.fmt, "backend": model.backend, "imgsz": S,
-                     "threads": args.threads, "reglages": TUNE, "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
+                     "threads": args.threads, "reglages": dict(TUNE, affinity=AFFINITY), "taille_modele_Mo": round(model.mb, 2), "inferences": st["bench_frames"],
                      "idle_w": st["idle_w"], "idle_s": args.idle,
                      "warmup": {"inferences": args.warmup, "duree_ms": st.get("warmup_ms")}, "last": st["last"], "now": s,
                      "score_fps": score_fps(s.get("fps", 0)), "score_p95": score_p95(s.get("p95")),

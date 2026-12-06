@@ -1,0 +1,12 @@
+comparaison,fps_avant,fps_apres,gain_fps_pct,p95_avant,p95_apres,reduction_p95_pct,j_avant,j_apres,gain_energie_pct,map_avant,map_apres,perte_map
+ONNX Runtime FP32 → NCNN FP32 (4 threads),4.94,4.12,-16.6,228.3,270.6,-18.5,1.114,1.22,-9.5,0.482565245162355,0.482565245162355,0.0
+NCNN FP32 → FP16 (4 threads),4.12,10.42,152.9,270.6,121.5,55.1,1.22,0.537,56.0,0.482565245162355,0.48049711431395664,0.0021
+ONNX FP32 → INT8 (4 threads),4.94,5.42,9.7,228.3,202.2,11.4,1.114,0.774,30.5,0.482565245162355,0.46703021240631803,0.0155
+"YOLO11n → YOLO26n, NCNN FP16 (4 threads)",10.42,9.79,-6.0,121.5,121.7,-0.2,0.537,0.339,36.9,0.48049711431395664,0.45858117728469233,0.0219
+
+groupe,graines,val_mask_mAP50_95_moyenne,val_ecart_type,test_mask_mAP50_95_moyenne,delta_val_vs_baseline
+baseline,3,0.5138,0.0086,0.4884,0.0
+sam2 (IoU>=0.5),1,0.45,,0.4332,-0.0638
+sam2 strict (IoU>=0.85),1,0.4927,,0.4619,-0.0211
+sam2 copier-coller,1,0.5152,,0.5023,0.0014
+yolo26n,1,0.508,,0.4841,-0.0058

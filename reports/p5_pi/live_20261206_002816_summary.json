@@ -1,0 +1,45 @@
+{
+  "nom": "live_20261206_002816",
+  "run": "yolo26n_s0",
+  "source": "live_server.py",
+  "capteurs": "réels (Pi 5)",
+  "backend": "ncnn",
+  "modele": "model_ncnn_yolo26",
+  "format": "ncnn_fp16",
+  "precision_format": "FP16",
+  "imgsz": 640,
+  "threads": 4,
+  "inferences": 32485,
+  "duree_s": 4328.8,
+  "chauffe": {
+    "inferences": 10,
+    "duree_ms": 1282.8
+  },
+  "taille_modele_Mo": 5.56,
+  "ram_rss_Mo": 133.2,
+  "latence_reseau_ms": {
+    "moyenne": 117.3,
+    "p50": 111.2,
+    "p95": 137.1
+  },
+  "latence_bout_en_bout_ms": {
+    "moyenne": 128.9,
+    "p50": 123.0,
+    "p95": 148.9
+  },
+  "fps_bout_en_bout": 7.5,
+  "puissance_W": {
+    "repos": 2.42,
+    "bench": 6.263,
+    "nette": 3.843,
+    "source": "PMIC Pi 5"
+  },
+  "energie_J_par_image_nette": 0.512,
+  "fps_par_watt_net": 1.95,
+  "temperature_max_c": 76.8,
+  "throttled_vus": [
+    "0x0"
+  ],
+  "score_fps": 4,
+  "score_p95": 4
+}
