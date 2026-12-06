@@ -15,6 +15,7 @@ Usage (sur la Pi) :
   ~/grn/venv/bin/python live/live_server.py --model model_ncnn --images images_test --threads 4 --port 8080
 Sur un PC (test) : les capteurs de la Pi n'existent pas -> valeurs SIMULÉES, signalées partout comme « SIMULÉ ».
 """
+import base64
 import argparse
 import collections
 import datetime
@@ -397,7 +398,15 @@ def warm_up(m):
     return round((time.perf_counter() - t) * 1000, 1)
 
 
+# Additional frame encoding is active only while the simulation page is polling.
+simulation_until = 0.0
+simulation_frame = None
+
 def worker():
+    global simulation_frame
+    prev_gray = prev_position = None
+    x_px = y_px = 0.0
+    window = cv2.createHanningWindow((160, 160), cv2.CV_32F)
     time.sleep(args.idle)
     w = warm_up(model)
     with lock:
@@ -413,10 +422,36 @@ def worker():
             continue
         t0 = time.perf_counter()
         img, name = src.next()
+        position = (src.i - 1) % max(1, src.n)
+
         o0, o1, t_net = m.run_net(img)
         dets = postprocess(o0, o1)
         t_e2e = (time.perf_counter() - t0) * 1000           # bout en bout : lecture + réseau + NMS + masques
         jpg = draw(img, dets) if st["frames"] % 5 == 0 else None
+        pair = None
+        if time.monotonic() > simulation_until:
+            prev_gray = prev_position = None
+            x_px = y_px = 0.0
+        elif jpg:
+            gray = cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (160, 160)).astype(np.float32)
+            tracking = "initialisation"
+            if prev_position is not None and position > prev_position and src.video:
+                (dx, dy), response = cv2.phaseCorrelate(prev_gray, gray, window)
+                if response > .35 and max(abs(dx), abs(dy)) < 40:
+                    x_px -= dx * S / 160
+                    y_px -= dy * S / 160
+                    tracking = "suivi"
+                else:
+                    tracking = "mouvement incertain"
+            else:
+                x_px = y_px = 0.0
+            prev_gray, prev_position = gray, position
+            raw = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]
+            pair = {"raw": base64.b64encode(raw).decode("ascii"),
+                    "mask": base64.b64encode(jpg).decode("ascii"), "position": position,
+                    "total": src.n, "x": x_px, "y": y_px,
+                    "tracking": tracking if src.video else "images indépendantes",
+                    "model": m.name}
         with lock:
             if m is not model:                               # modèle changé pendant l'image : on l'ignore
                 continue
@@ -425,6 +460,10 @@ def worker():
             st["frame_times"].append(time.time())
             st["dets"].append(len(dets))
             st["frames"] += 1; st["bench_frames"] += 1
+            if pair:
+                pair.update(id=st["frames"], metrics=dict(history[-1]) if history else {},
+                            sensors_real=REAL_PI)
+                simulation_frame = pair
             if jpg:
                 st["jpg"] = jpg
                 st["last"] = {"image": name, "n": len(dets), "position_vol": "%d / %d" % ((src.i - 1) % max(1, src.n) + 1, src.n),
@@ -454,9 +493,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        global model
+        global model, simulation_until
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
+        assets = {"/simulation": ("simulation.html", "text/html; charset=utf-8"),
+                  "/simulation.js": ("simulation.js", "application/javascript"),
+                  "/scene.js": ("scene.js", "application/javascript"),
+                  "/vendor/three-r160.min.js": ("vendor/three-r160.min.js", "application/javascript")}
+        if u.path in assets:
+            filename, content_type = assets[u.path]
+            with open(os.path.join(HERE, filename), "rb") as f:
+                return self.send(f.read(), content_type)
+        if u.path == "/simulation.json":
+            with lock:
+                simulation_until = time.monotonic() + 4
+                frame = simulation_frame
+                if frame and str(frame["id"]) == q.get("after", [""])[0]:
+                    frame = None
+                data = {"frame": frame, "running": st["running"], "phase": st["phase"],
+                        "sensors_real": REAL_PI, "metrics": dict(history[-1]) if history else {}}
+            return self.send(json.dumps(data).encode(), "application/json")
         if u.path == "/metrics.json":
             with lock:
                 s = history[-1] if history else {}
