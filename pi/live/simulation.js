@@ -1,6 +1,6 @@
 const byId = id => document.getElementById(id);
 const readings = [
-  ['FPS', 'fps', '', 2], ['Latence p95', 'p95', ' ms', 0], ['Latence p50','p50',' ms',0],
+  ['FPS modèle', 'fps', '', 2], ['FPS affichage', 'fps_aff', '', 1], ['Latence p95', 'p95', ' ms', 0], ['Latence p50','p50',' ms',0],
   ['Réseau p50','net_p50',' ms',0], ['Puissance nette','w_net',' W',2], ['Énergie / image','j_img',' J',3],
   ['Température SoC','temp',' °C',1], ['Bridage','throttled','',0], ['CPU','cpu',' %',0],
   ['RAM processus','rss',' Mo',0], ['Détections / image','dets','',1],
@@ -10,7 +10,9 @@ const cells=readings.map(([name])=>{
   cell.className='metric';label.textContent=name;value.textContent='—';
   cell.append(label,value);byId('metrics').append(cell);return value;
 });
+const shown=[];
 function showMetrics(values){
+  values=Object.assign({},values);const now=performance.now();while(shown.length&&now-shown[0]>5000)shown.shift();values.fps_aff=shown.length>1?(shown.length-1)/((shown.at(-1)-shown[0])/1000):null;
   readings.forEach(([,key,unit,digits],i)=>{
     const val=values[key];
     cells[i].textContent=val==null?'—':typeof val==='number'?val.toFixed(digits)+unit:val;
@@ -24,7 +26,7 @@ async function display(f){
   const token=++displayToken;
   const [original,masked]=await Promise.all([decode(f.raw),decode(f.mask)]);
   if(token!==displayToken)return;
-  byId('raw').src=original.src;byId('masked').src=masked.src;current=f;updateTerrain(original,f.x,f.y);
+  shown.push(performance.now());byId('raw').src=original.src;byId('masked').src=masked.src;current=f;
   byId('cx').textContent='X '+(f.x*.02).toFixed(1)+' m';
   byId('cy').textContent='Y '+(f.y*.02).toFixed(1)+' m';
   byId('clock').textContent=(review?'Relecture':'Direct')+' · image '+(f.position+1)+' / '+f.total+(f.t_video!=null?' · t '+f.t_video.toFixed(1)+' s':'')+(f.vitesse_m_s!=null?' · '+f.vitesse_m_s.toFixed(2)+' m/s':'')+' · '+f.tracking+' · '+f.model;
@@ -54,7 +56,7 @@ async function poll(){
       }
     }
   }catch{byId('status').textContent='Connexion au Pi interrompue · reconnexion…'}
-  setTimeout(poll,450);
+  setTimeout(poll,120);
 }
 let previousPaint=0;
 function animate(ms){

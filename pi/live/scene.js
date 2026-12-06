@@ -27,19 +27,7 @@ const rotors=[];for(const dx of [-1,1])for(const dz of [-1,1]){
  const blade=box(1.35,.045,.13,0x263338,dx*1.25,.30,dz*1.10,drone);rotors.push(blade);
  box(.16,.10,.17,dz>0?0xea5946:0x7bcab1,dx*1.23,0,dz*1.11,drone)}
 const shadow=mesh(new THREE.CircleGeometry(1.25,32),0xa89871,0,.05,0);shadow.rotation.x=-Math.PI/2;
-// Place the current camera footprint on the virtual beach in local flight coordinates.
-const groundTexture = new THREE.Texture();
-groundTexture.colorSpace = THREE.SRGBColorSpace;
-groundTexture.minFilter = THREE.LinearFilter;
-groundTexture.generateMipmaps = false;
-const footprint = new THREE.Mesh(new THREE.PlaneGeometry(12.8,12.8),
-  new THREE.MeshBasicMaterial({map:groundTexture}));
-footprint.rotation.x=-Math.PI/2;
-scene.add(footprint);
-updateTerrain=(img,x,y)=>{
-  groundTexture.image=img; groundTexture.needsUpdate=true;
-  footprint.position.set(x*.02,.015,y*.02);
-};
+// Environnement FIXE : le panorama de la vidéo (chargé une seule fois) ; aucune texture régénérée à chaque image.
 let lastX=0,lastZ=0,sx=null,sz=null;
 render3d=(x,y,t)=>{if(sx===null||Math.hypot(x*.02-sx,y*.02-sz)>4){sx=x*.02;sz=y*.02}sx+=(x*.02-sx)*.35;sz+=(y*.02-sz)*.35;const p={x:sx,z:sz};
 if(Math.hypot(p.x-lastX,p.z-lastZ)>.005)drone.rotation.y=Math.atan2(p.x-lastX,p.z-lastZ);

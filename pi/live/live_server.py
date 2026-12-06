@@ -251,7 +251,11 @@ def postprocess(o0, o1):
     return out
 
 
-def draw(img, dets):
+def draw_q(img, dets):
+    return draw(img, dets, 70)
+
+
+def draw(img, dets, q=75):
     o = img.copy()
     for c, cf, b, mk in dets:
         o[mk] = (0.45 * o[mk] + 0.55 * np.array(COLORS[c])).astype(np.uint8)
@@ -259,7 +263,7 @@ def draw(img, dets):
         cv2.rectangle(o, (x, y), (int(b[0] + b[2]), int(b[1] + b[3])), COLORS[c], 2)
         cv2.putText(o, "%s %.2f" % (NAMES[c], cf), (x, max(14, y - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3)
         cv2.putText(o, "%s %.2f" % (NAMES[c], cf), (x, max(14, y - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, COLORS[c], 1)
-    return cv2.imencode(".jpg", o, [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+    return cv2.imencode(".jpg", o, [cv2.IMWRITE_JPEG_QUALITY, q])[1].tobytes()
 
 
 # ===================== Source d'images : dossier (dans l'ordre) ou vidéo =====================
@@ -419,6 +423,8 @@ if VIDEO_OK:
         if not _ok:
             break
         SIM_FRAMES.append(_f if _f.shape[:2] == (S, S) else cv2.resize(_f, (S, S)))
+# images originales déjà encodées (JPEG base64) une fois pour toutes : la vidéo est statique
+SIM_RAW = [base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 70])[1]).decode("ascii") for f in SIM_FRAMES]
 TRAJ = None
 _tj = os.path.splitext(args.video)[0] + "_trajectory.json"
 if VIDEO_OK and os.path.exists(_tj):
@@ -446,6 +452,25 @@ import atexit
 import signal
 atexit.register(lambda: set_sim_lock(False))
 signal.signal(signal.SIGTERM, lambda *a: (set_sim_lock(False), os._exit(0)))   # le verrou disparaît quand le serveur s'arrête
+
+
+sim_job, sim_evt = {"pair": None}, threading.Event()
+
+
+def sim_encoder():
+    """Dessine les masques et encode le JPEG hors du fil d'inférence (qualité 70). Une seule image en attente : la plus récente."""
+    global simulation_frame
+    while True:
+        sim_evt.wait(); sim_evt.clear()
+        with lock:
+            pair, sim_job["pair"] = sim_job["pair"], None
+        if not pair:
+            continue
+        img, dets = pair.pop("_img"), pair.pop("_dets")
+        o = draw_q(img, dets)
+        pair["mask"] = base64.b64encode(o).decode("ascii")
+        with lock:
+            simulation_frame = pair
 
 
 def sim_active():
@@ -493,20 +518,19 @@ def worker():
             fps_v = TRAJ["fps"]
             position = int((time.monotonic() - sim_t0) * fps_v) % TRAJ["images"]
             position = position % len(SIM_FRAMES)
-            img = SIM_FRAMES[position].copy()
+            img = SIM_FRAMES[position]
             name = "plage %d" % position
         else:
             img, name = src.next()
         o0, o1, t_net = m.run_net(img)
         dets = postprocess(o0, o1)
         t_e2e = (time.perf_counter() - t0) * 1000           # bout en bout : lecture + réseau + NMS + masques
-        jpg = draw(img, dets) if (sim and st["frames"] % 2 == 0) or (not sim and st["frames"] % 5 == 0) else None
+        jpg = draw(img, dets) if (not sim and st["frames"] % 5 == 0) else None
         pair = None
-        if sim and jpg:
+        if sim and st["frames"] % 2 == 0:
+            # dessin des masques + JPEG faits dans un AUTRE thread (sim_encoder) : l'inférence n'attend pas
             p = TRAJ["trajectoire"][position]
-            raw = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]
-            pair = {"raw": base64.b64encode(raw).decode("ascii"),
-                    "mask": base64.b64encode(jpg).decode("ascii"), "position": position,
+            pair = {"raw": SIM_RAW[position], "_img": img, "_dets": dets, "position": position,
                     "total": TRAJ["images"], "x": p["x"], "y": p["y"], "t_video": round(position / fps_v, 2),
                     "vitesse_m_s": p.get("vitesse_m_s"), "cap_deg": p.get("cap_deg"),
                     "tracking": "trajectoire vidéo (corrélation de phase, %s)" % p.get("suivi", "suivi"),
@@ -523,7 +547,8 @@ def worker():
             if pair:
                 pair.update(id=st["frames"], metrics=dict(history[-1]) if history else {},
                             sensors_real=REAL_PI)
-                simulation_frame = pair
+                sim_job["pair"] = pair                       # le thread d'encodage prend toujours la plus récente
+                sim_evt.set()
             if jpg and not sim:                              # la page « en direct » est coupée pendant la simulation
                 st["jpg"] = jpg
                 st["last"] = {"image": name, "n": len(dets), "position_vol": "%d / %d" % ((src.i - 1) % max(1, src.n) + 1, src.n),
@@ -640,6 +665,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 threading.Thread(target=sensors, daemon=True).start()
 threading.Thread(target=worker, daemon=True).start()
+threading.Thread(target=sim_encoder, daemon=True).start()
 ips = subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split() or ["localhost"]
 print("Capteurs : %s" % ("réels (vcgencmd, Pi 5)" if REAL_PI else "SIMULÉS (pas de vcgencmd : PC de test)"))
 print("Tableau de bord en direct : http://%s:%d/" % (ips[0], args.port))
