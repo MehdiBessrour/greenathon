@@ -31,3 +31,10 @@ Sat Dec  5 10:05:02 PM CET 2026 file de nuit v5 : début (tuning -> sam2cp_s0 ->
 Sun Dec  6 12:03:46 AM CET 2026 mini-tuning code=0
 Sun Dec  6 12:06:10 AM CET 2026 file v5 arrêtée au début de sam2cp_s0 (≈ 2 min perdues) : nouvelle règle du run final (hyperparamètres du tuning aussi pour sam2cp si sam2cp gagne en val)
 Sun Dec  6 12:06:29 AM CET 2026 file de nuit v6 : début (sam2cp_s0 -> final -> sam2cp_s1? -> yolo26n_s1?)
+Sun Dec  6 12:59:28 AM CET 2026 entraînement sam2cp_s0 code=0
+Sun Dec  6 12:59:49 AM CET 2026 eval sam2cp_s0 val code=0
+Sun Dec  6 01:00:09 AM CET 2026 eval sam2cp_s0 test code=0
+Sun Dec  6 01:00:26 AM CET 2026 export COCO sam2cp_s0 code=0
+règle run final : sam2cp_s0 val=0.5152 vs moyenne baseline=0.5138
+Sun Dec  6 01:00:26 AM CET 2026 variante retenue pour le run final : sam2cp
+Sun 06 Dec 01:00:26 décision run final : hyperparamètres de l'essai 12 du tuning (val 0.4887 > référence 0.4388 + 0.01), appliqués à la variante sam2cp
