@@ -74,8 +74,8 @@ NCNN FP16 avec 2, 3 et 4 threads (300 images), ONNX INT8 avec 4 threads, puis 5 
   est coupée : un bandeau l'indique. Elle reprend 4 s après la fermeture du Live Monitor.
   Le verrou `/tmp/grn_simulation.lock` empêche l'agent n8n de lancer une mesure pendant la simulation.
   `jury.sh` arrête la démo (et donc la simulation) avant de mesurer.
-- Pendant la simulation, les FPS affichés sont plus bas (environ 4–5), à cause de l'envoi des deux images (originale et masques)
-  au navigateur. Ce ne sont **pas** les mesures du jury : elles se font avec `jury.sh`.
+- Les images de la vidéo sont décodées une fois en mémoire au démarrage : la simulation tourne à environ 10 FPS
+  (au lieu de 4,6 quand on se repositionnait dans le MP4 à chaque image). Les mesures du jury se font avec `jury.sh`.
 
 ## Avant le jury (IMPORTANT)
 
