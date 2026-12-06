@@ -410,6 +410,15 @@ simulation_frame = None
 SIM_LOCK = "/tmp/grn_simulation.lock"
 VIDEO_OK = os.path.isfile(args.video)
 sim_src = Source(args.video) if VIDEO_OK else None
+# Toutes les images de la vidéo sont décodées UNE fois en mémoire (162 x 640x640 ≈ 200 Mo) : se repositionner dans un
+# MP4 (cap.set) coûte ~30 ms sur PC et bien plus sur la Pi à chaque image ; lire en mémoire ne coûte presque rien.
+SIM_FRAMES = []
+if VIDEO_OK:
+    while True:
+        _ok, _f = sim_src.cap.read()
+        if not _ok:
+            break
+        SIM_FRAMES.append(_f if _f.shape[:2] == (S, S) else cv2.resize(_f, (S, S)))
 TRAJ = None
 _tj = os.path.splitext(args.video)[0] + "_trajectory.json"
 if VIDEO_OK and os.path.exists(_tj):
@@ -483,12 +492,8 @@ def worker():
             # (même vitesse que la vraie vidéo, quelle que soit la vitesse d'inférence)
             fps_v = TRAJ["fps"]
             position = int((time.monotonic() - sim_t0) * fps_v) % TRAJ["images"]
-            sim_src.cap.set(cv2.CAP_PROP_POS_FRAMES, position)
-            ok, img = sim_src.cap.read()
-            if not ok:
-                continue
-            if img.shape[:2] != (S, S):
-                img = cv2.resize(img, (S, S))
+            position = position % len(SIM_FRAMES)
+            img = SIM_FRAMES[position].copy()
             name = "plage %d" % position
         else:
             img, name = src.next()
