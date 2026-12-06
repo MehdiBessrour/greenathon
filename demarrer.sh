@@ -1,6 +1,14 @@
 #!/bin/bash
-# demarrer.sh — UNE commande pour tout démarrer (sans mesure officielle) :
-#   modèle p20 sur la Raspberry Pi + Lab API + n8n sur le PC + tableau de bord, démo et Live Monitor dans le navigateur.
-# Lancer :  bash ~/Desktop/grenathon1.0/demarrer.sh      (ou double-clic sur l'icône « GREENATHON — démarrer » du bureau)
-# La mesure officielle se fait avec le bouton « Mesure officielle (jury) » de la démo.
-exec bash "$(dirname "$(realpath "$0")")/lancer_tout.sh" --sans-mesure
+# demarrer.sh — UNE commande pour tout démarrer :
+#   bash ~/Desktop/grenathon1.0/demarrer.sh          modèle p20 sur la Pi + Lab API + n8n + tableau de bord et démo (sans mesure)
+#   bash ~/Desktop/grenathon1.0/demarrer.sh --jury   MESURE OFFICIELLE du jury sur la Pi (jury.sh : la démo s'arrête pendant
+#                                                    la mesure), tableau des points affiché ici, puis la démo reprend
+#   bash ~/Desktop/grenathon1.0/demarrer.sh --stop   tout arrêter
+# Conseil avant --jury : redémarrer la Pi, ne rien ouvrir dessus.
+D="$(dirname "$(realpath "$0")")"
+case "$1" in
+  --jury) exec bash "$D/lancer_tout.sh" --jury ;;
+  --stop) exec bash "$D/lancer_tout.sh" --stop ;;
+  --etat) exec bash "$D/lancer_tout.sh" --etat ;;
+  *)      exec bash "$D/lancer_tout.sh" --sans-mesure ;;
+esac
