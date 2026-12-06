@@ -1,3 +1,6 @@
+# MISE À JOUR 06/12/2026 06:40 : model_final = modèle ÉLAGUÉ p20 (Torch-Pruning 20 %, réentraîné 60 epochs) ; même config
+#   (tour 3 : aucun réglage meilleur). p20 avec cette config : jury.sh 11,05 FPS, p95 101 ms, 0,409 J/image.
+#   Modèle complet non élagué conservé dans model_full/ (retour en arrière : voir LISEZMOI.md).
 # pi_tuner_best.yaml — config d'exécution FIGÉE pour le MODÈLE FINAL (final_sam2cp_e120, YOLO11n-seg), 06/12/2026 03:05
 # Course finale sur le modèle final (300 images de VALIDATION, 2 passages, prédictions identiques vérifiées) :
 #   config tour 1 (ci-dessous)          : 10,49 FPS, p95 108 ms, 0,466 J/image  -> respecte FPS >= 10,3 et p95 <= 145 ms

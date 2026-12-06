@@ -52,6 +52,16 @@ cd ~/grn && bash run_all.sh
 NCNN FP16 avec 2, 3 et 4 threads (300 images), ONNX INT8 avec 4 threads, puis 5 min en continu
 (chauffe et bridage). Résultats : `resultats/*/summary.json` + tableau récapitulatif.
 
+## Modèle embarqué officiel (depuis le 06/12, 06:40) : modèle ÉLAGUÉ p20
+
+- `model_final/` = modèle **élagué 20 %** (Torch-Pruning, réentraîné 60 epochs), 4,4 Mo, 9,0 GFLOPs.
+  jury.sh : **11,06 FPS, p95 101,6 ms, 77,4 °C, 10/10 pts** (06:37 ; énergie 0,41–0,46 J/image selon la mesure).
+- `model_full/` = modèle final **complet** non élagué (final_sam2cp_e120), 5,6 Mo, 10,4 GFLOPs : 10,6 FPS, p95 97–107 ms.
+- Perte de précision due à l'élagage (déclarée dans le rapport) : val NCNN 0,5515 → 0,5370 ; test 0,5244 → 0,5059.
+- **Revenir au modèle complet en une commande :**
+  `cd ~/grn && rm -rf model_final && cp -r model_full model_final`
+- Repasser au modèle élagué : `cd ~/grn && rm -rf model_final && cp -r model_p20 model_final`
+
 ## Avant le jury (IMPORTANT)
 
 1. **Redémarrer la Pi** juste avant la mesure (`sudo reboot`), puis attendre 1 minute.

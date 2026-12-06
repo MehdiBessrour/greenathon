@@ -309,6 +309,12 @@ for f in sorted(glob.glob(os.path.join(WORK, "reports", "p5_pi", "jury_*", "summ
         model = "YOLO26n NCNN FP16" if n == "jury_022306" else "Final (YOLO11n cp) NCNN FP16"
         acc = (rec("yolo26n_s0") if n == "jury_022306" else fr)["eval"]["test"]["mask_mAP50_95"]
         pts.append((model, s["latence_bout_en_bout_ms"]["p95"], acc, s["energie_J_par_image_nette"], s["fps_bout_en_bout"], "jury (300 test)"))
+pj = os.path.join(WORK, "reports", "p5_pi", "jury_063741_p20_officiel", "summary.json")
+if os.path.exists(pj):   # modèle embarqué officiel : final élagué p20 (précision test PyTorch, rapport)
+    s = J(pj)
+    pts.append(("Final élagué p20 NCNN FP16 (officiel)", s["latence_bout_en_bout_ms"]["p95"],
+                J(os.path.join(WORK, "runs_prune", "p20", "precision_pt_val_test.json"))["p20_ft60_test"],
+                s["energie_J_par_image_nette"], s["fps_bout_en_bout"], "jury (300 test)"))
 la = os.path.join(WORK, "automation", "experiment_results.json")
 if os.path.exists(la):
     for r in J(la)["configurations"]:
@@ -325,7 +331,7 @@ if os.path.exists(la):
 if pts:
     fig, ax = plt.subplots(figsize=(8.5, 5))
     sc = ax.scatter([p[1] for p in pts], [p[2] for p in pts], c=[p[3] for p in pts], cmap="viridis_r", s=90, edgecolors="k", linewidths=0.4)
-    OFF = {"Final": (12, -28), "YOLO26n NCNN FP16": (-10, 40), "YOLO11N NCNN FP16": (45, 55), "YOLO26N NCNN FP16": (45, -38),
+    OFF = {"Final élagué": (25, -10), "Final": (12, -28), "YOLO26n NCNN FP16": (-10, 40), "YOLO11N NCNN FP16": (45, 55), "YOLO26N NCNN FP16": (45, -38),
            "YOLO11N ONNX INT8": (15, -35), "YOLO11N ONNX FP32": (-40, 60), "YOLO11N NCNN FP32": (-30, 100)}
     for p in pts:
         off = next((v for k, v in OFF.items() if p[0].startswith(k)), (6, 6))

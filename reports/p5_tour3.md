@@ -45,9 +45,9 @@ Leçon : avec FP16, NCNN range les canaux par paquets de 8. Arrondir les canaux 
 - final : 0,5515 ; p20 : 0,5370. L'écart est de −0,0145, au-delà de la tolérance de 0,005.
 - Pour mémoire (TEST, rapport seulement, PyTorch) : final 0,5244, p20 0,5059.
 
-## Décision
-p20 remplit les critères tels qu'ils sont écrits (val PyTorch ≥ 0,540, FPS ≥ 10,3, p95 ≤ 145 ms, énergie et température plus basses).
-Mais dans le format réellement déployé sur la Pi, il perd 0,0145 de mAP val. **Par prudence, `model_final` reste le modèle officiel.**
-p20 est prêt en option (`~/grn/model_p20`, `pi_a_copier/model_p20`). Son avantage : une marge de vitesse (+5 %),
-12 % d'énergie en moins et une température un peu plus basse.
-Pour l'essayer : `bash ~/grn/jury.sh model_p20`.
+## Décision (mise à jour 06/12, 06:36, Akrem)
+**Le modèle élagué p20 devient le modèle EMBARQUÉ officiel.** Il est dans `~/grn/model_final`, avec la même configuration d'exécution.
+jury.sh à 06:37 : 11,06 FPS, p95 101,6 ms, 77,4 °C, 10/10.
+Le modèle complet est conservé dans `~/grn/model_full` ; le retour en arrière tient en une commande (voir LISEZMOI).
+La soumission P4 reste faite avec le modèle complet.
+La perte de précision est déclarée dans `p5_perte_optimisation_embarquee.md`.

@@ -1,0 +1,25 @@
+description: Ultralytics YOLO11n-seg model trained on /home/raki/Desktop/grenathon1.0/work/data/balanced_sam2cp/data.yaml
+author: Ultralytics
+date: "2026-12-06T06:17:11.826042+01:00"
+version: "8.4.227"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: segment
+head: Segment
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: Cardboar
+  1: Fabrics
+  2: Glass
+  3: Metal
+  4: Other
+  5: Plastic
+  6: Wood
+args:
+  quantize: 16
+channels: 3
+end2end: false
