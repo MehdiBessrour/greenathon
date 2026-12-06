@@ -1,0 +1,32 @@
+{
+ "p": "p20",
+ "epochs": 30,
+ "hyperparametres": {
+  "lr0": 0.006493,
+  "weight_decay": 0.000597,
+  "mosaic": 0.55245,
+  "copy_paste": 0.425671,
+  "scale": 0.27084,
+  "fliplr": 0.159034,
+  "flipud": 0.053088,
+  "cls": 0.308304,
+  "optimizer": "SGD"
+ },
+ "duree_s": 1637,
+ "val_mask_mAP50_95": 0.5375439659966117,
+ "val_mask_mAP50": 0.6877541045459429,
+ "val_box_mAP50_95": 0.5901867862024459,
+ "stats_elagage": {
+  "ratio": 0.2,
+  "critere": "groupnorm (Torch-Pruning DepGraph)",
+  "round_to": 8,
+  "couches_non_elaguees": "0,1,2,3",
+  "params_avant": 2859109,
+  "params_apres": 2121813,
+  "GFLOPs_avant": 10.36,
+  "GFLOPs_apres": 9.0,
+  "reduction_params_pct": 25.8,
+  "reduction_flops_pct": 13.1,
+  "temps_s": 0.3
+ }
+}

@@ -411,6 +411,55 @@ if args.with_val_plots and fr:
     README.append(("final_exemples_predictions", "Exemples qualitatifs du modèle final (test)",
                    "8 images de test tirées au hasard (graine 7), conf 0,25.", "scripts/19_report_figures.py --with-val-plots"))
 
+# Tour 3 « modèle » : élagage structuré — FLOPs, latence réseau sur la Pi, énergie, précision (val) par ratio
+try:
+    vit = J(os.path.join(WORK, "runs_prune", "pi_vitesse_r8_sans_ft", "summary.json"))["resultats"]
+    course = os.path.join(WORK, "runs_prune", "pi_course2", "summary.json")
+    course = J(course)["resultats"] if os.path.exists(course) else {}
+    rows = [("Final (0 %)", 10.36, vit["model_final"], fr["eval"]["val"]["mask_mAP50_95"], course.get("model_final"))]
+    for r in (20, 30, 40):
+        st = J(os.path.join(WORK, "runs_prune", "p%d" % r, "stats.json"))
+        rcs = glob.glob(os.path.join(WORK, "runs_prune", "p%d" % r, "record_*.json"))
+        acc = max(J(f)["val_mask_mAP50_95"] for f in rcs) if rcs else None   # meilleur réentraînement (validation)
+        rows.append(("Élagué %d %%" % r, st["GFLOPs_apres"], vit.get("model_p%dr8_noft" % r), acc, course.get("model_p%d" % r)))
+    fig, axs = plt.subplots(1, 3, figsize=(13, 4))
+    lab = [r[0] for r in rows]
+    axs[0].bar(lab, [r[1] for r in rows], color=C["bleu"]); axs[0].set_ylabel("GFLOPs (640x640)")
+    axs[1].bar(lab, [r[2]["reseau_p50"] for r in rows], color=C["bleu"]); axs[1].set_ylabel("Latence réseau p50 sur la Pi (ms)")
+    axs[2].bar(lab, [r[2]["j_img"] for r in rows], color=C["bleu"]); axs[2].set_ylabel("Énergie nette (J / image)")
+    for ax, k in zip(axs, (1, "reseau_p50", "j_img")):
+        for i, r in enumerate(rows):
+            v = r[1] if k == 1 else r[2][k]
+            ax.text(i, v, ("%.2f" if k != "reseau_p50" else "%.1f") % v, ha="center", va="bottom", fontsize=7)
+        ax.tick_params(axis="x", labelsize=7)
+    fig.suptitle("Tour 3 : élagage structuré des canaux (Torch-Pruning, multiples de 8) — mesures Pi avant réentraînement", fontsize=10)
+    save(fig, "tour3_elagage_cout", "Tour 3 : coût des modèles élagués",
+         "GFLOPs, latence réseau p50 et J/image mesurés sur la Pi (150 images val x 2 passages, médiane) ; poids non réentraînés "
+         "(la vitesse du réseau ne dépend pas des valeurs des poids).")
+    pts = [(r[0], r[2]["j_img"] if not r[4] else r[4]["j_img"], r[3], r[1]) for r in rows if r[3] is not None]
+    if len(pts) > 1:
+        fig, ax = plt.subplots(figsize=(7, 4.5))
+        sc = ax.scatter([p[1] for p in pts], [p[2] for p in pts], c=[p[3] for p in pts], cmap="viridis_r", s=90, edgecolors="k")
+        for p in pts:
+            ax.annotate(p[0] + " (PyTorch)", (p[1], p[2]), fontsize=8, xytext=(-40, 8), textcoords="offset points")
+        nv = os.path.join(WORK, "runs_prune", "p20", "precision_ncnn_val.json")
+        if os.path.exists(nv):   # précision du format déployé (NCNN FP16), même protocole pour les deux modèles
+            q = J(nv)
+            ej = {r[0]: (r[4] or r[2])["j_img"] for r in rows}
+            ax.scatter([ej["Final (0 %)"], ej["Élagué 20 %"]], [q["final"], q["p20"]], marker="s", facecolors="none",
+                       edgecolors=C["orange"], s=70, label="format NCNN FP16 déployé")
+            ax.legend(fontsize=8, loc="lower right")
+        ax.margins(x=0.25, y=0.15)
+        ax.axhline(0.540, ls="--", c=C["texte"], lw=1); ax.text(ax.get_xlim()[0], 0.5405, " seuil 0,540 (final − 0,005)", fontsize=7)
+        plt.colorbar(sc, ax=ax, label="GFLOPs")
+        ax.set_xlabel("Énergie nette sur la Pi (J / image)")
+        ax.set_ylabel("mAP50-95 masques (VALIDATION)")
+        ax.set_title("Tour 3 : Pareto précision – énergie – FLOPs")
+        save(fig, "tour3_pareto_precision_energie_flops", "Tour 3 : Pareto précision–énergie–FLOPs",
+             "Modèle final vs élagué 20 % réentraîné (60 epochs) ; ronds = PyTorch, carrés = format NCNN FP16 déployé (validation).")
+except Exception as e:
+    print("figures tour 3 non produites :", e)
+
 with open(os.path.join(FIG, "README.md"), "w") as f:
     f.write("# Figures du rapport (PNG 300 dpi + PDF)\n\nGénérées par `scripts/19_report_figures.py` à partir des mesures réelles.\n\n")
     f.write("| Fichier | Titre | Ce qu'elle montre | Source |\n|---|---|---|---|\n")

@@ -44,3 +44,20 @@ Sun Dec  6 02:47:01 AM CET 2026 eval final_sam2cp_e120 test code=0
 Sun Dec  6 02:47:18 AM CET 2026 export COCO final_sam2cp_e120 code=0
 Sun Dec  6 02:47:18 AM CET 2026 sam2cp_s0 val=0.5152053975918301 <= seuil 0.5311 : pas de 2e graine (point d'ablation)
 Sun Dec  6 02:47:31 AM CET 2026 file v6 arrêtée après le run final ; suite : sam2cp_s1, sam2cp_s2 (sans condition), puis yolo26n_s1 si le temps
+Sun Dec  6 03:41:04 AM CET 2026 entraînement sam2cp_s1 code=0
+Sun Dec  6 03:41:24 AM CET 2026 eval sam2cp_s1 val code=0
+Sun Dec  6 03:41:44 AM CET 2026 eval sam2cp_s1 test code=0
+Sun Dec  6 03:42:01 AM CET 2026 export COCO sam2cp_s1 code=0
+Sun Dec  6 04:35:08 AM CET 2026 entraînement sam2cp_s2 code=0
+Sun Dec  6 04:35:29 AM CET 2026 eval sam2cp_s2 val code=0
+Sun Dec  6 04:35:49 AM CET 2026 eval sam2cp_s2 test code=0
+Sun Dec  6 04:36:06 AM CET 2026 export COCO sam2cp_s2 code=0
+Sun Dec  6 04:36:16 AM CET 2026 yolo26n_s1 abandonné : GPU réservé au tour 3 (élagage)
+Sun Dec  6 04:36:16 AM CET 2026 tour 3 : réentraînement p20 (30 epochs)
+Sun Dec  6 05:03:36 AM CET 2026 tour 3 : réentraînement p20 code=0 "val_mask_mAP50_95": 0.5375439659966117
+Sun Dec  6 05:03:36 AM CET 2026 tour 3 : réentraînement p30 (30 epochs)
+Sun Dec  6 05:04:08 AM CET 2026 tour 3 : p30 arrêté (p20 à 0,5375 < 0,540 : p30 ne pourrait pas passer) ; GPU donné au prolongement de p20
+Sun Dec  6 05:04:08 AM CET 2026 tour 3 : prolongement p20 lancé (20 epochs, lr0 0,002, depuis ft/best.pt)
+Sun Dec  6 05:22:25 AM CET 2026 tour 3 : prolongement p20 (20 ep, lr0 0,002) code=0 "val_mask_mAP50_95": 0.5243303906257395
+Sun Dec  6 05:22:44 AM CET 2026 tour 3 : p20 réentraînement long lancé (60 epochs depuis le modèle élagué ; le prolongement à lr 0,002 a donné 0,524, moins bien)
+Sun Dec  6 06:16:53 AM CET 2026 tour 3 : p20 réentraînement long (60 ep) code=0 "val_mask_mAP50_95": 0.5424627139173103

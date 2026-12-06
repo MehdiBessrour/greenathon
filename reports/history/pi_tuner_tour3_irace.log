@@ -1,0 +1,19 @@
+03:19:51 Démo : arrêtée
+03:19:58 Itération 1 : 12 candidats (réglage actuel, élite tour 2, 10 aléatoires)
+03:30:14 it1 instance 4 : Friedman p=0.0000, CD=8.33 -> 3 éliminé(s), 9 en course
+03:31:20 it1 instance 5 : Friedman p=0.0000, CD=5.37 -> 3 éliminé(s), 6 en course
+03:31:54 it1 instance 6 : Friedman p=0.0000, CD=3.08 -> 2 éliminé(s), 4 en course
+03:32:00 Pi occupée (Chromium 10, autre calcul 0) : attente 30 s (on ne ferme rien)
+03:32:30 Pi occupée (Chromium 10, autre calcul 0) : attente 30 s (on ne ferme rien)
+03:33:16 it1 instance 7 : Friedman p=0.0002, CD=1.77 -> 1 éliminé(s), 3 en course
+03:33:32 it1 instance 8 : Friedman p=0.0015, CD=1.17 -> 1 éliminé(s), 2 en course
+03:33:32 Élites itération 1 : [(96.8125, {'threads': 4, 'blocktime': 20, 'cv_threads': -1, 'affinity': 'tous', 'bf16': 0, 'powersave': 0, 'omp_wait': 'defaut', 'lightmode': 1, 'packing': 1}), (98.525, {'threads': 4, 'blocktime': 5, 'cv_threads': 1, 'affinity': 'c123', 'bf16': 1, 'powersave': 2, 'omp_wait': 'defaut', 'lightmode': 1, 'packing': 1})]
+03:33:32 Itération 2 : 10 candidats (élites + mutations + réglage actuel)
+03:39:33 it2 instance 4 : Friedman p=0.0001, CD=6.77 -> 2 éliminé(s), 8 en course
+03:40:18 it2 instance 5 : Friedman p=0.0000, CD=4.70 -> 2 éliminé(s), 6 en course
+03:40:51 it2 instance 6 : Friedman p=0.0001, CD=3.08 -> 2 éliminé(s), 4 en course
+03:41:14 it2 instance 7 : Friedman p=0.0157, CD=1.77 -> 1 éliminé(s), 3 en course
+03:41:30 it2 instance 8 : Friedman p=0.135 (pas de différence significative), 3 en course
+03:41:46 it2 instance 9 : Friedman p=0.062 (pas de différence significative), 3 en course
+03:42:02 it2 instance 10 : Friedman p=0.0273, CD=1.05 -> 1 éliminé(s), 2 en course
+03:45:48 [note manuelle] arrêt du script après la finale : les 4 mesures finales (300 images) ont toutes atteint 80-81 °C (bit 0x80000 = limite thermique douce) et ont été rejetées par le filtre de bridage. Médianes brutes : réglage actuel 10,54-10,55 FPS / p95 104-105 ms ; élite tour 2 10,54-10,57 FPS / p95 102-107 ms -> aucune différence. pi_tuner_best.yaml INCHANGÉ.

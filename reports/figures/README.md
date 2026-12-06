@@ -24,3 +24,5 @@ Générées par `scripts/19_report_figures.py` à partir des mesures réelles.
 | `final_courbe_PR_masques` | Courbes précision–rappel des masques (validation) | Ultralytics val, modèle final, validation. | scripts/19_report_figures.py --with-val-plots |
 | `final_courbe_F1_masques` | Courbe F1 des masques (validation) | Ultralytics val, modèle final, validation. | scripts/19_report_figures.py --with-val-plots |
 | `final_exemples_predictions` | Exemples qualitatifs du modèle final (test) | 8 images de test tirées au hasard (graine 7), conf 0,25. | scripts/19_report_figures.py --with-val-plots |
+| `tour3_elagage_cout` | Tour 3 : coût des modèles élagués | GFLOPs, latence réseau p50 et J/image mesurés sur la Pi (150 images val x 2 passages, médiane) ; poids non réentraînés (la vitesse du réseau ne dépend pas des valeurs des poids). | scripts/19_report_figures.py |
+| `tour3_pareto_precision_energie_flops` | Tour 3 : Pareto précision–énergie–FLOPs | Modèle final vs élagué 20 % réentraîné (60 epochs) ; ronds = PyTorch, carrés = format NCNN FP16 déployé (validation). | scripts/19_report_figures.py |

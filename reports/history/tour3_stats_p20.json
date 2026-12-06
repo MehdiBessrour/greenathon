@@ -1,0 +1,13 @@
+{
+ "ratio": 0.2,
+ "critere": "groupnorm (Torch-Pruning DepGraph)",
+ "round_to": 8,
+ "couches_non_elaguees": "0,1,2,3",
+ "params_avant": 2859109,
+ "params_apres": 2121813,
+ "GFLOPs_avant": 10.36,
+ "GFLOPs_apres": 9.0,
+ "reduction_params_pct": 25.8,
+ "reduction_flops_pct": 13.1,
+ "temps_s": 0.3
+}

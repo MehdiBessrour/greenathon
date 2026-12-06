@@ -1,0 +1,172 @@
+{
+ "tag": "vitesse_r8_sans_ft",
+ "n": 150,
+ "passes": 2,
+ "reglages": "# pi_tuner_best.yaml — config d'exécution FIGÉE pour le MODÈLE FINAL (final_sam2cp_e120, YOLO11n-seg), 06/12/2026 03:05\n# Course finale sur le modèle final (300 images de VALIDATION, 2 passages, prédictions identiques vérifiées) :\n#   config tour 1 (ci-dessous)          : 10,49 FPS, p95 108 ms, 0,466 J/image  -> respecte FPS >= 10,3 et p95 <= 145 ms\n#   config tour 2 (bf16, cœurs 1-3...)  : 10,16 FPS, p95 112 ms, 0,407 J/image  -> FPS < 10,3 (marge trop faible sur le seuil de 10 FPS)\n# post-traitement inchangé (conf 0.25, NMS 0.7, max 100, masque 0.5)\nmodel_dir: model_final\nthreads: 4\nfp16_arith: 1\npacking: 1\nwinograd: 0\nsgemm: 0\nlightmode: 1\npool: 0\nblocktime: 20\ncv_threads: -1\naffinity: tous\nfastmask: 1\n",
+ "resultats": {
+  "model_final": {
+   "fps": 10.555,
+   "p95": 101.5,
+   "p50": 93.25,
+   "reseau_p50": 86.4,
+   "j_img": 0.4915,
+   "w_net": 5.195,
+   "temp_max": 78.75,
+   "mesures": [
+    {
+     "passage": 0,
+     "fps": 10.61,
+     "p95": 100.2,
+     "p50": 93.1,
+     "reseau_p50": 86.2,
+     "j_img": 0.529,
+     "w_net": 5.62,
+     "temp_max": 78.5,
+     "temp_depart": 55.4,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 5.85
+    },
+    {
+     "passage": 1,
+     "fps": 10.5,
+     "p95": 102.8,
+     "p50": 93.4,
+     "reseau_p50": 86.6,
+     "j_img": 0.454,
+     "w_net": 4.77,
+     "temp_max": 79.0,
+     "temp_depart": 56.0,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 5.85
+    }
+   ]
+  },
+  "model_p20r8_noft": {
+   "fps": 11.21,
+   "p95": 98.5,
+   "p50": 87.75,
+   "reseau_p50": 81.55,
+   "j_img": 0.412,
+   "w_net": 4.62,
+   "temp_max": 76.8,
+   "mesures": [
+    {
+     "passage": 0,
+     "fps": 11.19,
+     "p95": 99.4,
+     "p50": 87.7,
+     "reseau_p50": 81.5,
+     "j_img": 0.37,
+     "w_net": 4.14,
+     "temp_max": 76.8,
+     "temp_depart": 56.0,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 4.37
+    },
+    {
+     "passage": 1,
+     "fps": 11.23,
+     "p95": 97.6,
+     "p50": 87.8,
+     "reseau_p50": 81.6,
+     "j_img": 0.454,
+     "w_net": 5.1,
+     "temp_max": 76.8,
+     "temp_depart": 56.0,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 4.37
+    }
+   ]
+  },
+  "model_p30r8_noft": {
+   "fps": 11.565,
+   "p95": 97.95,
+   "p50": 84.9,
+   "reseau_p50": 78.6,
+   "j_img": 0.394,
+   "w_net": 4.555,
+   "temp_max": 76.8,
+   "mesures": [
+    {
+     "passage": 0,
+     "fps": 11.61,
+     "p95": 94.7,
+     "p50": 84.8,
+     "reseau_p50": 78.5,
+     "j_img": 0.397,
+     "w_net": 4.61,
+     "temp_max": 76.8,
+     "temp_depart": 56.5,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 3.89
+    },
+    {
+     "passage": 1,
+     "fps": 11.52,
+     "p95": 101.2,
+     "p50": 85.0,
+     "reseau_p50": 78.7,
+     "j_img": 0.391,
+     "w_net": 4.5,
+     "temp_max": 76.8,
+     "temp_depart": 56.0,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 3.89
+    }
+   ]
+  },
+  "model_p40r8_noft": {
+   "fps": 11.88,
+   "p95": 90.8,
+   "p50": 82.8,
+   "reseau_p50": 76.65,
+   "j_img": 0.3705,
+   "w_net": 4.4,
+   "temp_max": 75.7,
+   "mesures": [
+    {
+     "passage": 0,
+     "fps": 11.85,
+     "p95": 91.4,
+     "p50": 82.7,
+     "reseau_p50": 76.6,
+     "j_img": 0.374,
+     "w_net": 4.43,
+     "temp_max": 75.7,
+     "temp_depart": 53.8,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 3.4
+    },
+    {
+     "passage": 1,
+     "fps": 11.91,
+     "p95": 90.2,
+     "p50": 82.9,
+     "reseau_p50": 76.7,
+     "j_img": 0.367,
+     "w_net": 4.37,
+     "temp_max": 75.7,
+     "temp_depart": 54.3,
+     "throttled": [
+      "0x80000"
+     ],
+     "taille_Mo": 3.4
+    }
+   ]
+  }
+ }
+}
