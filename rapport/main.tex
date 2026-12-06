@@ -195,7 +195,7 @@ alarmes par image. Le fichier COCO de soumission est vérifié avec pycocotools.
 \section{Tuning des hyperparamètres}
 Nous avons fait un mini-tuning Optuna TPE \cite{tpe,optuna} sur la validation : 13 essais de 10 epochs, sur 8 paramètres (lr0,
 weight decay, mosaic, copy\_paste, scale, fliplr, flipud, poids de la perte de classe). Le meilleur essai passe de \B{0,439}
-(réglages par défaut) à \B{0,489} à 10 epochs. Valeurs retenues : lr0 0,0065, weight decay 0,0006, mosaic 0,55, copy\_paste 0,43,
+(réglages par défaut) à \B{0,489} à 10 epochs. Les tours d'optimisation embarquée réutilisent ensuite cet historique pour réduire l'espace de recherche \cite{transfer_hpo}. Valeurs retenues : lr0 0,0065, weight decay 0,0006, mosaic 0,55, copy\_paste 0,43,
 scale 0,27, fliplr 0,16, flipud 0,05, cls 0,31. Ces valeurs ont servi au modèle final (données sam2cp, 120 epochs, meilleure epoch
 108).
 
@@ -250,7 +250,7 @@ configuration donne $\approx$10,7 FPS au lieu de 8,1.
 compromis FPS / marge.
 \textbf{Tour 3 — irace} \cite{irace} : une course itérée (Friedman + Nemenyi) sur un espace réduit. Résultat : \B{aucun gain}, le
 réglage actuel est conservé.
-\textbf{Tour 3 — élagage structuré} (Torch-Pruning, DepGraph \cite{depgraph}). Nous retirons les canaux de plus faible norme. Nous ne
+\textbf{Tour 3 — élagage structuré} (Torch-Pruning, DepGraph \cite{depgraph}), dans la lignée des travaux d'élagage de YOLO pour la détection aérienne embarquée \cite{sabaghian} et de l'élagage guidé par le matériel cible (YOLOv8n : 30~\% de canaux retirés, $-38{,}55$~\% de latence) \cite{nechypurenko}. Nous retirons les canaux de plus faible norme. Nous ne
 touchons ni à la tête de masques, ni à l'attention C2PSA, ni aux couches 0 à 3, que l'analyse de sensibilité a montrées fragiles.
 Les canaux sont \B{arrondis à 8}, la taille des paquets de NCNN FP16 : avec un arrondi à 4, la Pi n'allait pas plus vite. À 20~\%,
 le modèle passe de 10,36 à 9,00 GFLOPs et de 2,86 à 2,12~M paramètres. Après 60 epochs de réentraînement, il atteint 0,5425 en
@@ -370,10 +370,12 @@ calibré dans NCNN, et tester sur un vrai vol de drone.
 \bibitem{depgraph} G.~Fang \emph{et al.} DepGraph : Towards Any Structural Pruning. CVPR, 2023.
 \bibitem{lvis} A.~Gupta, P.~Dollár, R.~Girshick. LVIS : A Dataset for Large Vocabulary Instance Segmentation (repeat factor sampling). CVPR, 2019.
 \bibitem{copypaste} G.~Ghiasi \emph{et al.} Simple Copy-Paste is a Strong Data Augmentation Method for Instance Segmentation. CVPR, 2021.
+\bibitem{transfer_hpo} Y.~Li \emph{et al.} Transfer Learning based Search Space Design for Hyperparameter Tuning. ACM SIGKDD (KDD), 2022.
 \bibitem{bohb} S.~Falkner, A.~Klein, F.~Hutter. BOHB : Robust and Efficient Hyperparameter Optimization at Scale. ICML, 2018.
 \bibitem{hyperband} L.~Li \emph{et al.} Hyperband : A Novel Bandit-Based Approach to Hyperparameter Optimization. JMLR 18, 2018.
-\bibitem{transfer_hpo} Y.~Li \emph{et al.} TransBO : Hyperparameter Optimization via Two-Phase Transfer Learning. KDD, 2022.
-\bibitem{salinas} D.~Salinas \emph{et al.} A Multi-Objective Perspective on Jointly Tuning Hardware and Hyperparameters. ICLR NAS Workshop, 2021.
+\bibitem{salinas} D.~Salinas \emph{et al.} A multi-objective perspective on jointly tuning hardware and hyperparameters. arXiv, 2021.
 \bibitem{irace} M.~López-Ibáñez \emph{et al.} The irace package : Iterated racing for automatic algorithm configuration. Operations Research Perspectives 3, 2016.
+\bibitem{sabaghian} M.~Sabaghian \emph{et al.} A Novel Compression Framework for YOLOv8 : Achieving Real-Time Aerial Object Detection on Edge Devices via Structured Pruning and Channel-Wise Distillation. SSRN Electronic Journal, 2026.
+\bibitem{nechypurenko} S.~Nechypurenko \emph{et al.} Method of structural pruning of convolutional neural networks with regard to edge device hardware characteristics. Management Information System and Devises, 2026.
 \end{thebibliography}
 \end{document}
