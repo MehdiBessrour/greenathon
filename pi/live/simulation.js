@@ -1,6 +1,6 @@
 const byId = id => document.getElementById(id);
 const readings = [
-  ['FPS modèle', 'fps', '', 2], ['FPS affichage', 'fps_aff', '', 1], ['Latence p95', 'p95', ' ms', 0], ['Latence p50','p50',' ms',0],
+  ['FPS modèle', 'fps', '', 2], ['Latence p95', 'p95', ' ms', 0], ['Latence p50','p50',' ms',0],
   ['Réseau p50','net_p50',' ms',0], ['Puissance nette','w_net',' W',2], ['Énergie / image','j_img',' J',3],
   ['Température SoC','temp',' °C',1], ['Bridage','throttled','',0], ['CPU','cpu',' %',0],
   ['RAM processus','rss',' Mo',0], ['Détections / image','dets','',1],
