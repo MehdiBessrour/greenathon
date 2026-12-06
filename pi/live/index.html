@@ -106,11 +106,14 @@ button,select{border-radius:5px}button.main{background:#126db4;border-color:#219
     <a class="monitor" href="/simulation">Live Monitor</a>
     <button id="jury" class="main" type="button">Mesure officielle (jury)</button>
   </div>
+  <div id="juryBar" class="tile" style="display:none;margin:8px auto 0;max-width:1100px;text-align:center">
+    <div class="k" id="juryK">Mesure officielle jury.sh</div><div class="v" id="juryV" style="font-size:22px"></div>
+    <div class="s"><span id="juryS"></span> · <a id="juryLink" href="jury_result.json" target="_blank">Détails (summary.json)</a> · <button id="juryBack" type="button">Retour à la démo</button></div>
+  </div>
 </header>
 <main>
   <div class="warn" id="fake">CAPTEURS SIMULÉS : ce n'est pas une Raspberry Pi (test sur PC). Puissance, température et bridage sont FAUX.</div>
   <div class="warn" id="simoff" style="display:none">SEGMENTATION EN DIRECT COUPÉE : le Live Monitor (simulation drone) utilise la Pi. Une seule inférence à la fois ; elle reprend automatiquement quand le Live Monitor est fermé.</div>
-  <div class="card" id="juryBox" style="display:none;margin-bottom:10px"><h2>Mesure officielle (jury.sh)</h2><p class="info" id="juryEtat"></p><pre id="juryTxt" style="white-space:pre-wrap;font-size:13px;margin:0"></pre></div>
   <p class="info" id="info">Connexion…</p>
 
   <div class="tiles">
@@ -182,6 +185,7 @@ function chart(id, series, lines = [], yMin = null) {
 }
 
 async function tick() {
+  if (juryMode) return;
   let d;
   try { d = await (await fetch("metrics.json?n=240", { cache: "no-store" })).json(); }
   catch (e) { $("#info").textContent = "Connexion perdue avec la Pi… nouvel essai."; return; }
@@ -217,26 +221,66 @@ async function tick() {
   if (document.activeElement !== sel) sel.value = d.model_path;
 }
 function frame() { const i = new Image(); i.onload = () => { $("#frame").src = i.src; }; i.src = "frame.jpg?t=" + Date.now(); }
-// Mesure officielle : la démo (direct + Live Monitor) s'arrête pendant la mesure, puis reprend toute seule
-let juryT0 = null;
+// Mesure officielle : la démo (direct + Live Monitor) s'arrête pendant la mesure ; ses résultats remplissent les MÊMES
+// tuiles et graphiques que la démo (même mise en page), puis retour automatique au direct après 60 s.
+let juryT0 = null, juryMode = false, juryTimer = null;
 $("#jury").onclick = async () => {
-  if (!confirm("Lancer la mesure officielle (environ 1 à 2 min) ? La démo s'arrête pendant la mesure puis reprend.")) return;
-  juryT0 = Date.now() / 1000; $("#juryBox").style.display = "block"; $("#juryTxt").textContent = "";
+  if (!confirm("Lancer la mesure officielle (environ 1 min) ? La démo s'arrête pendant la mesure puis reprend.")) return;
+  juryT0 = Date.now() / 1000; juryMode = true;
+  $("#juryBar").style.display = "block"; $("#juryV").textContent = "Mesure en cours…"; $("#juryS").textContent = "";
   try { await fetch("api/jury"); } catch (e) {}
   juryPoll();
 };
 async function juryPoll() {
+  if (!juryMode) return;
   const dt = Math.round(Date.now() / 1000 - juryT0);
   try {
     const r = await (await fetch("jury_result.json", { cache: "no-store" })).json();
-    if (r.debut && r.debut >= juryT0 - 30 && r.etat !== "en cours") {
-      $("#juryEtat").textContent = (r.etat === "terminé" ? "Terminé" : "Échec") + (r.score != null ? ` · score embarqué ${r.score} / 10` : "") + " · la démo a repris.";
-      $("#juryTxt").textContent = (r.texte || "").split("\n").filter(l => !l.startsWith("Relancer")).join("\n"); return;
-    }
+    if (r.debut && r.debut >= juryT0 - 30 && r.etat !== "en cours") { juryShow(r); return; }
   } catch (e) {}
-  $("#juryEtat").textContent = `Mesure en cours… ${dt} s (démo arrêtée pendant la mesure : chauffe, 300 images de test, 640x640).`;
+  $("#juryV").textContent = `Mesure en cours… ${dt} s`;
+  $("#juryS").textContent = "démo arrêtée pendant la mesure : chauffe puis 300 images de test, 640×640";
   setTimeout(juryPoll, 2000);
 }
+function juryShow(r) {
+  juryMode = true;
+  const s = r.resume || {}, e = s.latence_bout_en_bout_ms || {}, p = s.puissance_W || {}, n = s.latence_reseau_ms || {};
+  const fps = s.fps_bout_en_bout, p95 = e.p95;
+  const pf = fps >= 10 ? 6 : fps >= 5 ? 4 : fps >= 2 ? 2 : 0, pl = p95 < 150 ? 4 : p95 <= 500 ? 2 : 1;
+  $("#juryBar").style.display = "block";
+  $("#juryV").textContent = r.etat === "terminé" ? `Score embarqué ${r.score ?? pf + pl} / 10` : "Échec de la mesure";
+  $("#juryS").textContent = `Mesure officielle jury.sh — ${s.inferences || 300} images, ${640}×${640}, ${s.threads || 4} threads, modèle ${s.modele || "?"} (${f(s.taille_modele_Mo, 2)} Mo)`;
+  $("#info").textContent = "Résultats de la mesure officielle (jury.sh) affichés dans les tuiles ; retour automatique à la démo dans 60 s.";
+  $("#t_fps").textContent = f(fps, 2); score($("#sc_fps"), pf, 6);
+  $("#t_p95").textContent = f(p95, 1, " ms"); $("#t_p95c").textContent = "mesure officielle"; score($("#sc_p95"), pl, 4);
+  $("#t_p50").textContent = f(e.p50, 1, " ms"); $("#t_p50c").textContent = "mesure officielle";
+  $("#t_net").textContent = f(n.p50, 1, " ms");
+  $("#t_w").textContent = f(p.nette, 2, " W"); $("#t_wt").textContent = `repos ${f(p.repos, 2, " W")} · pendant ${f(p.bench, 2, " W")}`;
+  $("#t_j").textContent = f(s.energie_J_par_image_nette, 3, " J");
+  $("#t_temp").textContent = f(s.temperature_max_c, 1, " °C"); $("#t_mhz").textContent = "température max";
+  $("#t_thr").textContent = (s.throttled_vus || []).join(", ") || "–"; $("#t_thrt").textContent = "0x80000 = 80 °C atteint depuis le démarrage";
+  $("#t_cpu").textContent = f(s.fps_par_watt_net, 2); $("#t_cpu").parentElement.querySelector(".k").textContent = "FPS / W (net)";
+  $("#t_cpu").parentElement.querySelector(".s").textContent = "efficacité";
+  $("#t_rss").textContent = f(s.ram_rss_Mo, 0, " Mo");
+  $("#t_det").textContent = "–";
+  const L = r.latences || [], C = r.capteurs || [];
+  if (L.length) {
+    const fpsSerie = []; for (let i = 10; i < L.length; i += 5) fpsSerie.push(10000 / (L[i][2] + L[i - 1][2] + L[i - 2][2] + L[i - 3][2] + L[i - 4][2] + L[i - 5][2] + L[i - 6][2] + L[i - 7][2] + L[i - 8][2] + L[i - 9][2]));
+    chart("#c_fps", [{ v: fpsSerie, c: "--c1" }], [{ y: 10 }, { y: 5 }], 0);
+    chart("#c_lat", [{ v: L.map(x => x[1]), c: "--c1" }, { v: L.map(x => x[2]), c: "--c2" }], [{ y: 150 }], 0);
+  }
+  if (C.length) {
+    chart("#c_w", [{ v: C.map(x => x[1]), c: "--c1" }, { v: C.map(x => x[1] - (p.repos || 0)), c: "--c2" }]);
+    chart("#c_t", [{ v: C.map(x => x[2]), c: "--c2" }]);
+  }
+  clearTimeout(juryTimer); juryTimer = setTimeout(juryBack, 60000);
+}
+function juryBack() {
+  juryMode = false; clearTimeout(juryTimer); $("#juryBar").style.display = "none";
+  const k = $("#t_cpu").parentElement; k.querySelector(".k").textContent = "CPU"; k.querySelector(".s").textContent = "charge totale";
+  tick();
+}
+$("#juryBack").onclick = juryBack;
 $("#toggle").onclick = () => fetch(running ? "api/stop" : "api/start").then(tick);
 $("#models").onchange = e => { $("#info").textContent = "Chargement du modèle…";
   fetch("api/model?path=" + encodeURIComponent(e.target.value)).then(tick); };
