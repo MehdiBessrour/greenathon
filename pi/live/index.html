@@ -113,7 +113,7 @@ button,select{border-radius:5px}button.main{background:#126db4;border-color:#219
 </header>
 <main>
   <div class="warn" id="fake">CAPTEURS SIMULÉS : ce n'est pas une Raspberry Pi (test sur PC). Puissance, température et bridage sont FAUX.</div>
-  <div class="warn" id="simoff" style="display:none">SEGMENTATION EN DIRECT COUPÉE : le Live Monitor (simulation drone) utilise la Pi. Une seule inférence à la fois ; elle reprend automatiquement quand le Live Monitor est fermé.</div>
+  <div class="warn" id="simoff" style="display:none">SEGMENTATION EN DIRECT COUPÉE : le Live Monitor (simulation drone) utilise la Pi. Une seule inférence à la fois ; elle reprend automatiquement quand le Live Monitor est fermé ou caché. <button id="takeBack" type="button">Reprendre ici (arrêter le Live Monitor)</button></div>
   <p class="info" id="info">Connexion…</p>
 
   <div class="tiles">
@@ -281,6 +281,7 @@ function juryBack() {
   tick();
 }
 $("#juryBack").onclick = juryBack;
+$("#takeBack").onclick = () => fetch("api/sim_release?claim=1").then(() => setTimeout(tick, 1500));
 $("#toggle").onclick = () => fetch(running ? "api/stop" : "api/start").then(tick);
 $("#models").onchange = e => { $("#info").textContent = "Chargement du modèle…";
   fetch("api/model?path=" + encodeURIComponent(e.target.value)).then(tick); };

@@ -410,6 +410,7 @@ def warm_up(m):
 # alors COUPÉE (plus d'image ni de mesures pour elle) et reprend 4 s après la fermeture du Live Monitor.
 # Un verrou de l'appareil (/tmp/grn_simulation.lock) signale le mode aux autres outils (Lab API / n8n, jury.sh).
 simulation_until = 0.0
+sim_block_until = 0.0
 simulation_frame = None
 SIM_LOCK = "/tmp/grn_simulation.lock"
 VIDEO_OK = os.path.isfile(args.video)
@@ -577,8 +578,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):                                       # sendBeacon (fermeture de l'onglet Live Monitor)
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        if n:
+            self.rfile.read(n)
+        if self.path.startswith("/api/sim_release"):
+            return self.do_GET()
+        self.send(b'{"ok":false}', "application/json", 404)
+
     def do_GET(self):
-        global model, simulation_until
+        global model, simulation_until, sim_block_until
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         assets = {"/simulation": ("simulation.html", "text/html; charset=utf-8"),
@@ -589,6 +598,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             filename, content_type = assets[u.path]
             with open(os.path.join(HERE, filename), "rb") as f:
                 return self.send(f.read(), content_type)
+        if u.path == "/api/sim_release":                     # l'onglet Live Monitor est caché/fermé, ou « Reprendre ici »
+            with lock:
+                simulation_until = 0.0
+                if q.get("claim"):
+                    sim_block_until = time.monotonic() + 15
+            return self.send(b'{"ok":true}', "application/json")
         if u.path == "/api/jury":                            # bouton « Mesure officielle (jury) »
             import subprocess
             subprocess.Popen(["bash", os.path.join(KIT, "jury_bouton.sh")], start_new_session=True,
@@ -613,7 +628,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(json.dumps({"frame": None, "running": False, "phase": "vidéo absente : " + args.video,
                                              "sensors_real": REAL_PI, "metrics": {}}).encode(), "application/json")
             with lock:
-                simulation_until = time.monotonic() + 4
+                # seuls les onglets Live Monitor à jour et VISIBLES (paramètre v=2) prennent la Pi ; les anciens onglets restés
+                # ouverts en arrière-plan ne coupent plus la démo
+                if q.get("v") and time.monotonic() > sim_block_until:
+                    simulation_until = time.monotonic() + 4
                 frame = simulation_frame
                 if frame and str(frame["id"]) == q.get("after", [""])[0]:
                     frame = None

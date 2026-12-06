@@ -39,9 +39,15 @@ byId('pause').onclick=async()=>{
   try{const r=await fetch(running?'/api/stop':'/api/start');if(!r.ok)throw Error();running=!running;byId('pause').textContent=running?'Pause':'Reprendre'}
   catch{byId('status').textContent='Commande non confirmée par le Pi.'}
 };
+// La Pi n'est prise que si cet onglet est VISIBLE ; caché ou fermé -> libérée tout de suite (la démo reprend)
+const visible=()=>document.visibilityState==='visible';
+const release=()=>{try{navigator.sendBeacon('/api/sim_release')}catch(e){fetch('/api/sim_release',{keepalive:true})}};
+document.addEventListener('visibilitychange',()=>{if(!visible())release()});
+addEventListener('pagehide',release);
 async function poll(){
+  if(!visible()){byId('status').textContent='Onglet caché : Pi rendue à la démo en direct';setTimeout(poll,500);return}
   try{
-    const res=await fetch('/simulation.json?after='+lastId,{cache:'no-store'});
+    const res=await fetch('/simulation.json?v=2&after='+lastId,{cache:'no-store'});
     if(!res.ok)throw Error();
     const d=await res.json();running=d.running;byId('pause').textContent=running?'Pause':'Reprendre';
     byId('status').textContent=(d.sensors_real?'Capteurs du Pi':'Capteurs simulés sur PC')+' · '+(running?d.phase:'en pause');
