@@ -49,5 +49,5 @@ Leçon : avec FP16, NCNN range les canaux par paquets de 8. Arrondir les canaux 
 **Le modèle élagué p20 devient le modèle EMBARQUÉ officiel.** Il est dans `~/grn/model_final`, avec la même configuration d'exécution.
 jury.sh à 06:37 : 11,06 FPS, p95 101,6 ms, 77,4 °C, 10/10.
 Le modèle complet est conservé dans `~/grn/model_full` ; le retour en arrière tient en une commande (voir LISEZMOI).
-La soumission P4 reste faite avec le modèle complet.
+Soumission P4 (06:42, Akrem) : les prédictions de **p20**, c'est-à-dire le même modèle que sur la carte ; le modèle complet sert de référence.
 La perte de précision est déclarée dans `p5_perte_optimisation_embarquee.md`.

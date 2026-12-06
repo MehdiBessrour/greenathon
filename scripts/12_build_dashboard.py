@@ -97,8 +97,8 @@ try:
                      "reseau4": (v4.get("model_p%d_noft" % r) or {}).get("reseau_p50"),
                      "reseau8": v8["model_p%dr8_noft" % r]["reseau_p50"], "j8": v8["model_p%dr8_noft" % r]["j_img"]})
     tour3 = {"cout": cout,
-             "course": [dict(nom="Final complet (soumission P4, sauvegarde model_full)", **{k: c2["model_final"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")}),
-                        dict(nom="Élagué 20 %, réentraîné 60 epochs (embarqué officiel)", **{k: c2["model_p20"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")})],
+             "course": [dict(nom="Final complet (référence, sauvegarde model_full)", **{k: c2["model_final"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")}),
+                        dict(nom="Élagué 20 %, réentraîné 60 epochs (embarqué + soumission officiels)", **{k: c2["model_p20"][k] for k in ("fps", "p95", "j_img", "w_net", "temp_max")})],
              "precision": [{"nom": "Validation, PyTorch (critère écrit : ≥ 0,540)", "final": pt["final_val"], "p20": pt["p20_ft60_val"]},
                            {"nom": "Validation, NCNN FP16 (format déployé)", "final": nc["final"], "p20": nc["p20"]},
                            {"nom": "Test, PyTorch (rapport seulement)", "final": pt["final_test"], "p20": pt["p20_ft60_test"]}],
@@ -106,7 +106,7 @@ try:
                       "(300 images val, 2 passages) ; pi_tuner_best.yaml inchangé.",
              "decision": "Décision du 06/12 06:36 (Akrem) : le modèle ÉLAGUÉ p20 devient le modèle EMBARQUÉ officiel (~/grn/model_final ; "
                          "jury.sh 11,06 FPS, p95 101,6 ms, 77,4 °C, 10/10). Le modèle complet reste dans ~/grn/model_full (retour en une commande, "
-                         "voir LISEZMOI) et produit la soumission P4 (meilleur sur la validation). Perte déclarée : val NCNN 0,5515 → 0,5370 "
+                         "voir LISEZMOI). Soumission P4 (06:42) : prédictions de p20, le même modèle que sur la carte (COCO AP test 0,4991 ; modèle complet 0,5084 en référence). Perte déclarée : val NCNN 0,5515 → 0,5370 "
                          "(−0,0145), test 0,5244 → 0,5059 (−0,0185)."}
 except Exception as e:
     print("tour 3 non inclus :", e)

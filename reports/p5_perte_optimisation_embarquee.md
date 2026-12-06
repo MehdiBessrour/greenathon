@@ -2,7 +2,8 @@
 
 Modèle embarqué officiel (Raspberry Pi 5) : **final_sam2cp_e120_p20**, le modèle final élagué de 20 % (Torch-Pruning)
 puis réentraîné 60 epochs, exporté en NCNN FP16, entrée 640 x 640.
-Soumission P4 (`chameleons_predictions.json`) : **modèle final complet** final_sam2cp_e120 (meilleur sur la validation).
+Soumission P4 (`submission/chameleons_predictions.json`) : **le même modèle p20** que sur la carte (choix de l'équipe, 06/12 06:42).
+Le modèle complet sert de référence dans le rapport (`submission/chameleons_predictions_full_reference.json`).
 
 | mAP50-95 masques | Final complet | Élagué p20 | Écart |
 |---|---|---|---|
