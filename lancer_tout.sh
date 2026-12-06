@@ -5,11 +5,13 @@
 #   - ouvre aussi la démo de la Pi et le Live Monitor (simulation drone) dans le navigateur
 #
 # Utilisation :
-#   bash lancer_tout.sh           tout démarrer (relançable sans doublon)
+#   bash lancer_tout.sh           TOUT : mesure officielle sur la Pi (jury.sh), puis démo + tableau de bord + Live Monitor
+#   bash lancer_tout.sh --demo    seulement démarrer (sans mesure officielle ; relançable sans doublon)
 #   bash lancer_tout.sh --stop    tout arrêter : démo sur la Pi + Lab API et n8n sur le PC
 #   bash lancer_tout.sh --jury    mesure officielle sur la Pi (jury.sh arrête la démo), puis relance la démo
 #   bash lancer_tout.sh --etat    état rapide
-# Aucune mesure n'est lancée automatiquement (seulement avec --jury). Aucun mot de passe : clé SSH ~/.ssh/id_ed25519_pi.
+# Dans le navigateur, on peut passer de la page « en direct » au Live Monitor : une seule inférence tourne à la fois
+# (l'une s'arrête, l'autre reprend). Aucun mot de passe : clé SSH ~/.ssh/id_ed25519_pi.
 
 # ---- Réglages (modifiables) ----
 IP=10.123.72.142                      # adresse de la Pi sur le wifi
@@ -78,6 +80,9 @@ case "$1" in
     recap; exit 0 ;;
 esac
 
+MESURE=1
+[ "$1" = "--demo" ] && MESURE=0
+
 echo "=== 1) PC : Lab API + n8n ==="
 if repond http://127.0.0.1:8787/api/status && repond http://127.0.0.1:5678/; then
   echo "Lab API et n8n : déjà en marche."
@@ -85,8 +90,15 @@ else
   bash $W/automation/start_lab.sh < /dev/null || echo "ATTENTION : start_lab.sh a signalé un problème (le tableau de bord marche quand même hors ligne)."
 fi
 
-echo "=== 2) Raspberry Pi 5 : démo avec le modèle p20 ==="
-pi_ok && demo_start
+echo "=== 2) Raspberry Pi 5 ==="
+if pi_ok; then
+  if [ $MESURE = 1 ]; then
+    echo "Mesure officielle (jury.sh, environ 1 min) : la démo est arrêtée pendant la mesure."
+    echo "(Conseil : redémarrer la Pi juste avant, et ne rien ouvrir dessus.)"
+    $SSH 'bash ~/grn/jury.sh'                      # affiche le tableau officiel (FPS, latence, énergie, température, score)
+  fi
+  demo_start                                       # puis démo en direct avec p20 (segmentation + Live Monitor)
+fi
 
 echo "=== 3) Attente des pages (max $ATTENTE_MAX s) ==="
 for i in $(seq 1 $((ATTENTE_MAX / 2))); do
