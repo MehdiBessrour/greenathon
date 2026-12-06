@@ -62,11 +62,11 @@ async function poll(){
       }
     }
   }catch{byId('status').textContent='Connexion au Pi interrompue · reconnexion…'}
-  setTimeout(poll,120);
+  setTimeout(poll,250);
 }
 let previousPaint=0;
 function animate(ms){
-  if(current && ms-previousPaint>=40){render3d(current.x,current.y,running&&!review?ms/1000:current.id/10);previousPaint=ms}
+  if(visible() && current && ms-previousPaint>=85){render3d(current.x,current.y,running&&!review?ms/1000:current.id/10);previousPaint=ms}
   requestAnimationFrame(animate);
 }
 poll();requestAnimationFrame(animate);

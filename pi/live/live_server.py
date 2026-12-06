@@ -461,6 +461,8 @@ sim_job, sim_evt = {"pair": None}, threading.Event()
 def sim_encoder():
     """Dessine les masques et encode le JPEG hors du fil d'inférence (qualité 70). Une seule image en attente : la plus récente."""
     global simulation_frame
+    if hasattr(os, "nice"):
+        os.nice(5)  # Lower encoder priority on Linux.
     while True:
         sim_evt.wait(); sim_evt.clear()
         with lock:
@@ -497,6 +499,7 @@ def worker():
         st["warmup_ms"] = w
         st["phase"] = "inférence"
         reset_stats()
+    next_preview = 0.0
     sim_was, sim_t0 = False, 0.0
     while True:
         with lock:
@@ -528,7 +531,9 @@ def worker():
         t_e2e = (time.perf_counter() - t0) * 1000           # bout en bout : lecture + réseau + NMS + masques
         jpg = draw(img, dets) if (not sim and st["frames"] % 5 == 0) else None
         pair = None
-        if sim and st["frames"] % 2 == 0:
+        now = time.monotonic()
+        if sim and now >= next_preview:
+            next_preview = now + 0.25  # At most four synchronized previews per second.
             # dessin des masques + JPEG faits dans un AUTRE thread (sim_encoder) : l'inférence n'attend pas
             p = TRAJ["trajectoire"][position]
             pair = {"raw": SIM_RAW[position], "_img": img, "_dets": dets, "position": position,
